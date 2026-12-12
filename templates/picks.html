@@ -132,6 +132,12 @@ The team with the higher score after the spread is the winner.
 If the spread is negative, then the left (first) team is favored.
 If the spread is positive, then the right (second) team is favored.</div>
 
+{% if has_unlocked_games %}
+<div class="action-buttons" style="margin-bottom: 20px;">
+    <button type="button" class="btn btn-success" onclick="randomizePicks()">Randomize Remaining</button>
+</div>
+{% endif %}
+
 <div id="picks-container">
     {% if has_unlocked_games %}
         {% for bowl in bowls %}
