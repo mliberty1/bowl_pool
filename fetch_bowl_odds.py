@@ -63,14 +63,13 @@ def parse_event(event):
     if odds is None:
         return None, 'no line'
 
-    # ESPN's "spread" is the home team's line: negative means home is favored.
-    home_line = float(odds['spread'])
+    # Keep ESPN's team order: away team first (left), home team second (right).
+    # The app's "favored_team"/"opponent" columns are really the left/right
+    # teams, and the spread is the left team's line (negative = left team
+    # favored, positive = right team favored).
+    # ESPN's "spread" is the home team's line, so the away line is its negation.
     home_name, away_name = home['location'], away['location']
-    if home_line < 0 or (home_line == 0 and odds.get('homeTeamOdds', {}).get('favorite')):
-        favored, opponent = home_name, away_name
-    else:
-        favored, opponent = away_name, home_name
-    spread = -abs(home_line)
+    spread = -float(odds['spread']) + 0.0  # + 0.0 turns -0.0 into 0.0
 
     round_name, prefix = classify(headline)
     tv = ', '.join(n for b in comp.get('broadcasts', []) for n in b.get('names', []))
@@ -81,8 +80,8 @@ def parse_event(event):
         'name': bowl_name(headline, prefix, away_name, home_name, comp.get('neutralSite')),
         'datetime_utc': kickoff.strftime('%Y-%m-%dT%H:%M'),
         'round': round_name,
-        'favored_team': favored,
-        'opponent': opponent,
+        'favored_team': away_name,
+        'opponent': home_name,
         'spread': spread,
         'over_under': odds.get('overUnder'),
         'tv_channel': tv or None,
@@ -126,7 +125,7 @@ def main():
         'season': args.season,
         'source': 'ESPN (current DraftKings lines, as shown on espn.com/college-football/odds)',
         'fetched_at_utc': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-        'spread_convention': 'spread is applied to favored_team (negative = favored team gives points)',
+        'spread_convention': 'favored_team is the away (left) team and opponent the home (right) team, as ESPN lists them; spread is applied to favored_team (negative = away team favored, positive = home team favored)',
         'bowls': bowls,
     }
     with open(output, 'w', encoding='utf-8') as f:
@@ -134,7 +133,7 @@ def main():
         f.write('\n')
 
     for b in bowls:
-        print(f"{b['datetime_utc']}  {b['name']:<45}  {b['favored_team']} {b['spread']:+g} vs {b['opponent']}")
+        print(f"{b['datetime_utc']}  {b['name']:<45}  {b['favored_team']} ({b['spread']:+g}) at {b['opponent']}   [{b['espn_line']}]")
     print(f"\nWrote {len(bowls)} games to {output}")
 
 

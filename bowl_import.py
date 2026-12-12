@@ -5,10 +5,14 @@ Each game in the file is matched to an existing bowl by its two teams (either
 order), falling back to the bowl name. Matches are updated; unmatched games are
 added. Bowls are never deleted.
 
+The file sets the team order: favored_team is the left (away) team and
+opponent the right (home) team, with the spread applied to the left team. If
+a bowl in the database has its teams the other way round, they are put in the
+file's order and every existing pick is flipped, so each participant keeps the
+team they chose.
+
 A bowl is left untouched if its game has started or its round is locked, so a
-line cannot move under picks that are already final. If the favorite flips, the
-teams are swapped and every existing pick is flipped so each participant keeps
-the team they chose.
+line cannot move under picks that are already final.
 """
 
 import json
@@ -39,7 +43,7 @@ def import_bowls(path):
 
     bowls = Bowl.query.all()
     locked_rounds = {rs.round_name for rs in RoundStatus.query.filter_by(is_locked=True)}
-    summary = {'added': [], 'updated': [], 'unchanged': [], 'skipped': [], 'flipped': []}
+    summary = {'added': [], 'updated': [], 'unchanged': [], 'skipped': [], 'reordered': []}
 
     for game in games:
         fields = {
@@ -65,12 +69,13 @@ def import_bowls(path):
             continue
 
         if _norm(bowl.favored_team) == _norm(game['opponent']):
-            # Favorite flipped: keep every participant on the team they picked.
+            # Teams stored in the other order: swap them and keep every
+            # participant on the team they picked.
             for pick in Pick.query.filter_by(bowl_id=bowl.id):
                 pick.picked_team = 'opponent' if pick.picked_team == 'favored' else 'favored'
             if bowl.favored_team_score is not None or bowl.opponent_score is not None:
                 bowl.favored_team_score, bowl.opponent_score = bowl.opponent_score, bowl.favored_team_score
-            summary['flipped'].append(bowl.name)
+            summary['reordered'].append(bowl.name)
 
         changed = False
         for key, value in fields.items():

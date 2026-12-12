@@ -724,9 +724,9 @@ def admin_import_bowls():
     flash(f"Bowl games updated from {os.path.basename(path)}: "
           f"{len(summary['added'])} added, {len(summary['updated'])} updated, "
           f"{len(summary['unchanged'])} unchanged, {len(summary['skipped'])} skipped", 'success')
-    if summary['flipped']:
-        flash('Favorite changed (teams swapped, existing picks kept on the same team): '
-              + ', '.join(summary['flipped']), 'success')
+    if summary['reordered']:
+        flash('Team order changed (teams swapped, existing picks kept on the same team): '
+              + ', '.join(summary['reordered']), 'success')
     if summary['skipped']:
         flash('Skipped because the game has started or its round is locked: '
               + ', '.join(summary['skipped']), 'error')
