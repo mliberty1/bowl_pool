@@ -15,6 +15,7 @@ import shutil
 from email_validator import validate_email, EmailNotValidError
 from apscheduler.schedulers.background import BackgroundScheduler
 from score_updater import ScoreUpdater
+from bowl_import import import_bowls
 import logging
 import atexit
 import hmac
@@ -703,7 +704,33 @@ def admin_bowls():
     if edit_bowl_id:
         editing_bowl = Bowl.query.get(edit_bowl_id)
 
-    return render_template('admin_bowls.html', bowls=bowls, editing_bowl=editing_bowl)
+    return render_template('admin_bowls.html', bowls=bowls, editing_bowl=editing_bowl,
+                           bowl_data_file=os.path.basename(app.config['BOWL_DATA_FILE']))
+
+
+@app.route('/admin/bowls/import', methods=['POST'])
+@admin_required
+def admin_import_bowls():
+    """Add or update every bowl game from the bowl data file"""
+    path = app.config['BOWL_DATA_FILE']
+    try:
+        summary = import_bowls(path)
+    except Exception as e:
+        db.session.rollback()
+        logger.error(f"Error importing bowls from {path}: {e}")
+        flash(f'Error updating bowl games: {e}', 'error')
+        return redirect(url_for('admin_bowls'))
+
+    flash(f"Bowl games updated from {os.path.basename(path)}: "
+          f"{len(summary['added'])} added, {len(summary['updated'])} updated, "
+          f"{len(summary['unchanged'])} unchanged, {len(summary['skipped'])} skipped", 'success')
+    if summary['flipped']:
+        flash('Favorite changed (teams swapped, existing picks kept on the same team): '
+              + ', '.join(summary['flipped']), 'success')
+    if summary['skipped']:
+        flash('Skipped because the game has started or its round is locked: '
+              + ', '.join(summary['skipped']), 'error')
+    return redirect(url_for('admin_bowls'))
 
 
 @app.route('/admin/rounds', methods=['GET', 'POST'])

@@ -7,6 +7,17 @@
 
 <p><a href="{{ url_for('scoreboard') }}">&larr; Back to Scoreboard</a></p>
 
+<div class="card">
+    <h2>Update All Bowl Games</h2>
+    <p>Adds or updates every game in <code>{{ bowl_data_file }}</code> (dates, teams, current spreads, TV).
+       Games that have started or whose round is locked are left alone. No games are deleted.</p>
+    <form method="POST" action="{{ url_for('admin_import_bowls') }}"
+          onsubmit="return confirm('Update all bowl games from {{ bowl_data_file }}?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn btn-success">Update All Bowl Games</button>
+    </form>
+</div>
+
 {% if editing_bowl %}
 <div class="card" style="border: 2px solid #3498db;">
     <h2>Edit Bowl Game</h2>

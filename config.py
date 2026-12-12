@@ -35,3 +35,8 @@ class Config:
         SQLALCHEMY_DATABASE_URI = SQLALCHEMY_DATABASE_URI.replace('postgres://', 'postgresql://', 1)
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    # Bowl games file imported by the "Update All Bowl Games" admin button.
+    # Regenerate it with: python fetch_bowl_odds.py
+    BOWL_DATA_FILE = os.environ.get('BOWL_DATA_FILE') or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), 'data', 'bowls_2026.json')

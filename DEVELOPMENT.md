@@ -122,3 +122,22 @@ bowl_pool/
 │   └── admin_participants.html
 └── .env                   # Environment variables (not in git)
 ```
+
+## Loading a season's bowl games
+
+`fetch_bowl_odds.py` pulls the postseason schedule and current spreads
+(DraftKings lines, the same ones shown on espn.com/college-football/odds)
+from ESPN and writes `data/bowls_<season>.json`. Games with TBD teams or no
+line are skipped.
+
+```bash
+python fetch_bowl_odds.py                  # season 2026, games from Dec 18 (Eastern)
+python fetch_bowl_odds.py --season 2027 --start 2027-12-17
+```
+
+Commit the file, deploy, then press **Update All Bowl Games** on
+`/admin/bowls`. It adds new games and updates existing ones (matched by their
+two teams, or else by bowl name). It skips games that have started or whose
+round is locked. If the favorite flips, the teams are swapped and existing
+picks are flipped, so everyone keeps the team they chose. Point the button at
+a different file with the `BOWL_DATA_FILE` environment variable.
