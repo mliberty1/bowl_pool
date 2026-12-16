@@ -957,15 +957,22 @@ def send_participant_email(participant, base_url, subject, body_template):
         display_name=display_name
     )
 
+    data = {
+        "from": email_from,
+        "to": f"{participant_name} <{participant.email}>",
+        "subject": subject,
+        "text": email_body
+    }
+
+    # Optional: direct replies to a real mailbox instead of the sending domain
+    reply_to = os.environ.get('REPLY_TO')
+    if reply_to:
+        data["h:Reply-To"] = reply_to
+
     response = requests.post(
         f"https://api.mailgun.net/v3/{mailgun_domain}/messages",
         auth=("api", api_key),
-        data={
-            "from": email_from,
-            "to": f"{participant_name} <{participant.email}>",
-            "subject": subject,
-            "text": email_body
-        }
+        data=data
     )
 
     return response

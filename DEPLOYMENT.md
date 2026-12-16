@@ -44,7 +44,7 @@ that pulls scores every five minutes, and each worker would run its own copy.
 Caddy: `bowl.libertyfamily.us { reverse_proxy 127.0.0.1:8881 }`.
 
 `/var/bowl/env` holds `SECRET_KEY`, `DATABASE_URL`, `DEPLOY_TOKEN`, and the
-Mailgun variables (`MAILGUN_API_KEY`, `MAILGUN_DOMAIN`, `EMAIL_FROM`).
+Mailgun variables (`MAILGUN_API_KEY`, `MAILGUN_DOMAIN`, `EMAIL_FROM`, and optionally `REPLY_TO`).
 Generate secrets with:
 
 ```bash
