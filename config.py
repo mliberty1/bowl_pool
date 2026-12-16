@@ -1,5 +1,6 @@
 import os
 import sys
+from datetime import timedelta
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -16,6 +17,9 @@ class Config:
             if not os.path.exists('bowl_pool.db'):  # Heuristic: if no local db, assume production
                 raise ValueError("SECRET_KEY environment variable is required in production")
         SECRET_KEY = 'dev-secret-key-change-in-production'
+
+    # Stay logged in for the whole bowl season (renewed on each visit)
+    PERMANENT_SESSION_LIFETIME = timedelta(days=45)
 
     # CSRF Protection
     WTF_CSRF_ENABLED = True

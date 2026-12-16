@@ -298,6 +298,13 @@ def index():
     return redirect(url_for('scoreboard'))
 
 
+@app.before_request
+def keep_login_across_browser_restarts():
+    """Upgrade logins made before sessions were permanent."""
+    if 'participant_id' in session and not session.permanent:
+        session.permanent = True
+
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     """Login using invite token"""
@@ -307,6 +314,7 @@ def login():
         participant = Participant.query.filter_by(invite_token=token_from_url).first()
         if participant:
             session['participant_id'] = participant.id
+            session.permanent = True
             flash(f'Welcome, {participant.get_display_name()}!', 'success')
             # Redirect to scoreboard if no unlocked games, otherwise to picks page
             if len(get_unlocked_bowls()) == 0:
@@ -321,6 +329,7 @@ def login():
 
         if participant:
             session['participant_id'] = participant.id
+            session.permanent = True
             flash(f'Welcome, {participant.get_display_name()}!', 'success')
             # Redirect to scoreboard if no unlocked games, otherwise to picks page
             if len(get_unlocked_bowls()) == 0:
