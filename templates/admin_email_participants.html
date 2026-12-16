@@ -22,6 +22,7 @@
                 <option value="all">All Participants</option>
                 <option value="active">Active Participants (completed picks)</option>
                 <option value="not_active">Not Active Participants (incomplete picks)</option>
+                <option value="admin">Admins Only (for testing)</option>
             </select>
             <div id="recipient-count" style="background-color: #d1ecf1; border: 1px solid #bee5eb; border-radius: 5px; padding: 10px; margin-top: 10px;">
                 <strong>Ready to send:</strong> <span id="count-text">{{ participants_with_email|length }}</span> email(s) will be sent.
@@ -72,6 +73,7 @@
 const allCount = {{ participants_with_email|length }};
 const activeCount = {{ participants_with_email|selectattr('is_active')|list|length }};
 const notActiveCount = allCount - activeCount;
+const adminCount = {{ participants_with_email|selectattr('is_admin')|list|length }};
 
 function updateRecipientCount() {
     const filter = document.getElementById('is_active_filter').value;
@@ -83,6 +85,8 @@ function updateRecipientCount() {
         countText.textContent = activeCount;
     } else if (filter === 'not_active') {
         countText.textContent = notActiveCount;
+    } else if (filter === 'admin') {
+        countText.textContent = adminCount;
     }
 }
 
@@ -95,6 +99,8 @@ function confirmSend() {
         audienceText = 'active participants';
     } else if (filter === 'not_active') {
         audienceText = 'not active participants';
+    } else if (filter === 'admin') {
+        audienceText = 'admins';
     }
 
     return confirm(`Are you sure you want to send emails to ${count} ${audienceText}?`);

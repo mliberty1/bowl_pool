@@ -1025,6 +1025,8 @@ Bowl Pool Admin"""
             participants = Participant.query.filter_by(is_active=True).all()
         elif is_active_filter == 'not_active':
             participants = Participant.query.filter_by(is_active=False).all()
+        elif is_active_filter == 'admin':
+            participants = Participant.query.filter_by(is_admin=True).all()
         else:  # 'all'
             participants = Participant.query.all()
 
