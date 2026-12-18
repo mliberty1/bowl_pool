@@ -153,7 +153,7 @@
         </thead>
         <tbody>
             {% for bowl in bowls -%}
-            <tr>
+            <tr data-bowl-id="{{ bowl.id }}">
                 <td class="game-info-cell" title="{{ bowl.name }}">
                     <div style="margin-bottom: 5px;">
                         {% if bowl.status == 'final' and bowl.favored_team_score is not none -%}
@@ -267,7 +267,7 @@
 {% block extra_js %}
 <script>
 // Convert UTC times to local timezone
-document.addEventListener('DOMContentLoaded', function() {
+function localizeGameTimes() {
     const gameTimes = document.querySelectorAll('.game-time');
     gameTimes.forEach(function(timeElement) {
         const utcTime = timeElement.getAttribute('data-utc');
@@ -284,46 +284,15 @@ document.addEventListener('DOMContentLoaded', function() {
             timeElement.textContent = date.toLocaleString('en-US', options);
         }
     });
-});
-
-let showRunningTotal = false;
-const runningTotals = {};
-
-function calculateRunningTotals() {
-    const table = document.getElementById('scoreboard');
-    const rows = table.querySelectorAll('tbody tr:not(.total-row)');
-    const participantCount = {{ participants|length }};
-
-    // Initialize running totals
-    for (let i = 0; i < participantCount; i++) {
-        runningTotals[i] = 0;
-    }
-
-    // Calculate running totals row by row
-    rows.forEach(row => {
-        const cells = row.querySelectorAll('.pick-cell');
-        cells.forEach((cell, index) => {
-            const scoreDisplay = cell.querySelector('.score-display');
-            if (scoreDisplay) {
-                const gameScore = parseInt(scoreDisplay.getAttribute('data-game-score')) || 0;
-                runningTotals[index] += gameScore;
-            }
-        });
-    });
 }
 
-function toggleRunningTotal() {
-    showRunningTotal = !showRunningTotal;
+let showRunningTotal = false;
+
+// Show each final game's points, or the cumulative total down the column.
+function applyRunningTotal() {
     const table = document.getElementById('scoreboard');
     const rows = table.querySelectorAll('tbody tr:not(.total-row)');
-    const participantCount = {{ participants|length }};
-
-    if (showRunningTotal) {
-        calculateRunningTotals();
-    }
-
-    // Reset running totals
-    const currentTotals = Array(participantCount).fill(0);
+    const currentTotals = [];
 
     rows.forEach(row => {
         const cells = row.querySelectorAll('.pick-cell');
@@ -331,7 +300,7 @@ function toggleRunningTotal() {
             const scoreDisplay = cell.querySelector('.score-display');
             if (scoreDisplay) {
                 const gameScore = parseInt(scoreDisplay.getAttribute('data-game-score')) || 0;
-                currentTotals[index] += gameScore;
+                currentTotals[index] = (currentTotals[index] || 0) + gameScore;
 
                 if (showRunningTotal) {
                     scoreDisplay.textContent = (currentTotals[index] >= 0 ? '+' : '') + currentTotals[index];
@@ -342,6 +311,93 @@ function toggleRunningTotal() {
         });
     });
 }
+
+function toggleRunningTotal() {
+    showRunningTotal = document.getElementById('toggle-running-total').checked;
+    applyRunningTotal();
+}
+
+// Auto-refresh: fetch this page again in the background and swap in the new
+// table contents only when they differ. The page is never reloaded and the
+// scrolling container element is kept, so the reader's scroll position, the
+// checkboxes and any text selection outside the table stay as they were.
+const REFRESH_MS = 60 * 1000;
+let lastTableHtml = null;   // server HTML of the table, before local time conversion
+let refreshing = false;
+
+async function refreshScoreboard() {
+    if (refreshing || document.hidden) {
+        return;
+    }
+    refreshing = true;
+    try {
+        const response = await fetch(window.location.href, {
+            cache: 'no-store',
+            headers: {'X-Requested-With': 'fetch'}
+        });
+        if (!response.ok) {
+            return;
+        }
+        const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const fresh = doc.getElementById('scoreboard');
+        if (!fresh) {
+            return;  // e.g. redirected to another page
+        }
+        const freshHtml = fresh.innerHTML;
+        if (freshHtml === lastTableHtml) {
+            return;
+        }
+
+        const container = document.querySelector('.scoreboard-table');
+        const table = document.getElementById('scoreboard');
+        const top = container.scrollTop;
+        const left = container.scrollLeft;
+        const pageX = window.scrollX;
+        const pageY = window.scrollY;
+
+        // Remember the first game row in view and where it sits on screen.
+        // Rows above it can change height (a game going final drops its
+        // kickoff line), which would otherwise shift what the reader sees.
+        const viewTop = container.getBoundingClientRect().top + table.tHead.offsetHeight;
+        let anchorId = null;
+        let anchorTop = 0;
+        for (const row of table.querySelectorAll('tr[data-bowl-id]')) {
+            const rect = row.getBoundingClientRect();
+            if (rect.bottom > viewTop) {
+                anchorId = row.dataset.bowlId;
+                anchorTop = rect.top;
+                break;
+            }
+        }
+
+        table.innerHTML = freshHtml;
+        lastTableHtml = freshHtml;
+        localizeGameTimes();
+        applyRunningTotal();
+
+        container.scrollTop = top;
+        container.scrollLeft = left;
+        window.scrollTo(pageX, pageY);
+        const anchor = anchorId && table.querySelector('tr[data-bowl-id="' + anchorId + '"]');
+        if (anchor) {
+            container.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+        }
+    } catch (e) {
+        // Network hiccup: keep showing what we have and try again next time.
+    } finally {
+        refreshing = false;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    lastTableHtml = document.getElementById('scoreboard').innerHTML;
+    localizeGameTimes();
+    showRunningTotal = document.getElementById('toggle-running-total').checked;
+    applyRunningTotal();
+    setInterval(refreshScoreboard, REFRESH_MS);
+    // Catch up right away when the tab comes back into view.
+    document.addEventListener('visibilitychange', refreshScoreboard);
+});
 
 function togglePrintable() {
     const container = document.querySelector('.scoreboard-table');
