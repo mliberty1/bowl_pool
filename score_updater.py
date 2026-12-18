@@ -3,7 +3,7 @@ Service to automatically fetch and update bowl game scores from ESPN API.
 """
 
 import requests
-from datetime import datetime, timedelta
+from datetime import datetime
 from models import db, Bowl
 import logging
 
@@ -58,23 +58,22 @@ class ScoreUpdater:
                 db.session.rollback()
 
     def _fetch_espn_games(self, bowls):
-        """Fetch games from ESPN API for the date range of active bowls."""
+        """Fetch the whole FBS postseason from ESPN for the season of the active bowls."""
         if not bowls:
             return []
 
-        # Get date range (ESPN API uses local time, so include one day earlier to catch all games)
-        start_date = min(bowl.datetime_utc for bowl in bowls).date() - timedelta(days=1)
-        end_date = max(bowl.datetime_utc for bowl in bowls).date() + timedelta(days=1)
-
-        # ESPN API uses YYYYMMDD format
-        date_param = f"{start_date.strftime('%Y%m%d')}-{end_date.strftime('%Y%m%d')}"
+        # ESPN rejects date ranges (dates=YYYYMMDD-YYYYMMDD) with HTTP 400, so
+        # ask for the whole postseason instead, as fetch_bowl_odds.py does.
+        # The season is named for the year it starts in: January games belong
+        # to the previous year's season.
+        first = min(bowl.datetime_utc for bowl in bowls)
+        season = first.year if first.month >= 7 else first.year - 1
 
         try:
-            # Get all FBS games in the date range
-            url = f"{self.ESPN_API_BASE}?groups=80&dates={date_param}"
+            url = f"{self.ESPN_API_BASE}?dates={season}&seasontype=3&groups=80&limit=300"
             logger.info(f"Fetching ESPN data from: {url}")
 
-            response = requests.get(url, timeout=10)
+            response = requests.get(url, timeout=20)
             response.raise_for_status()
 
             data = response.json()
@@ -106,11 +105,14 @@ class ScoreUpdater:
                 return False
 
             # Get status
-            status = competition.get('status', {})
-            status_type = status.get('type', {}).get('name', '').lower()
+            status_type = competition.get('status', {}).get('type', {})
 
             # Map ESPN status to our status
-            new_status = self._map_espn_status(status_type)
+            new_status = self._map_espn_status(
+                status_type.get('name', ''),
+                state=status_type.get('state', ''),
+                completed=bool(status_type.get('completed')),
+            )
 
             # Extract scores
             team_scores = {}
@@ -206,13 +208,20 @@ class ScoreUpdater:
         normalized = normalized.strip()
         return normalized
 
-    def _map_espn_status(self, espn_status):
-        """Map ESPN status to our bowl status."""
+    def _map_espn_status(self, espn_status, state='', completed=False):
+        """Map ESPN status to our bowl status.
+
+        espn_status is the status type name (e.g. STATUS_FINAL); state is
+        ESPN's coarse 'pre' / 'in' / 'post', which also covers names such as
+        STATUS_HALFTIME and STATUS_END_PERIOD.
+        """
         espn_status = espn_status.lower()
 
-        if 'final' in espn_status or 'complete' in espn_status:
+        if 'cancel' in espn_status or 'postpone' in espn_status:
+            return 'canceled'
+        elif completed or 'final' in espn_status or 'complete' in espn_status:
             return 'final'
-        elif 'progress' in espn_status or 'live' in espn_status:
+        elif state == 'in' or 'progress' in espn_status or 'live' in espn_status:
             return 'in_progress'
         elif 'scheduled' in espn_status or 'pre' in espn_status:
             return 'not_started'
