@@ -4,10 +4,12 @@
 
 {% block extra_css %}
 <style>
+    /* The table scrolls inside this box, both ways, with the header row and
+       the game column pinned. The box fills what is left of the screen. */
     .scoreboard-table {
-        overflow-x: auto;
-        overflow-y: auto;
+        overflow: auto;
         max-height: calc(100vh - 250px);
+        max-height: calc(100dvh - 250px);
     }
 
     .scoreboard-table table {
@@ -31,7 +33,7 @@
 
     .scoreboard-table .participant-col {
         text-align: center;
-        min-width: 100px;
+        min-width: 94px;
     }
 
     .scoreboard-table tbody td:first-child {
@@ -45,10 +47,58 @@
         background-color: #e8e8e8;
     }
 
+    /* Game column: one team per line, name left and score right */
+    .game-info-cell {
+        min-width: 200px;
+        line-height: 1.3;
+    }
+
+    .team-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 2px 8px;
+        border-radius: 3px;
+        font-weight: bold;
+    }
+
+    .team-winner {
+        background-color: #d4edda;
+        color: #155724;
+    }
+
+    .team-loser {
+        background-color: #f8f9fa;
+        color: #6c757d;
+    }
+
+    .team-push {
+        background-color: #fff3cd;
+        color: #856404;
+    }
+
+    .game-status,
+    .game-when {
+        padding: 0 8px;
+        font-size: 0.85em;
+        color: #666;
+    }
+
+    .game-status {
+        font-style: italic;
+        color: inherit;
+    }
+
+    .game-when .tv {
+        margin-left: 6px;
+        font-weight: bold;
+    }
+
     .pick-cell {
         text-align: center;
         padding: 8px;
         font-size: 0.85em;
+        line-height: 1.3;
     }
 
     .pick-winner {
@@ -91,54 +141,130 @@
     }
 
     .controls {
+        display: flex;
+        gap: 30px;
+        align-items: center;
         margin-bottom: 20px;
         padding: 15px;
         background: white;
         border-radius: 4px;
     }
 
-    .toggle-label {
-        margin-left: 10px;
+    .controls label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 0;
         cursor: pointer;
     }
 
-    .team-score {
-        display: inline-block;
-        padding: 3px 8px;
-        margin: 2px 0;
-        border-radius: 3px;
+    .controls button {
+        background: none;
+        color: #2c3e50;
+        padding: 0;
+        font-size: inherit;
+        font-weight: 500;
     }
 
-    .team-winner {
-        background-color: #d4edda;
-        color: #155724;
-        font-weight: bold;
+    .controls button:hover {
+        background: none;
+        text-decoration: underline;
     }
 
-    .team-loser {
-        background-color: #f8f9fa;
-        color: #6c757d;
+    /* Inside the small-screen menu (see base.html) */
+    .menu-panel .controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
     }
 
-    .team-push {
-        background-color: #fff3cd;
-        color: #856404;
+    .menu-panel .controls label,
+    .menu-panel .controls button {
+        padding: 10px 12px;
+        text-align: left;
+    }
+
+    /* Small screens: the table gets the whole screen under the tab bar.
+       Same query as the compact layout in base.html. */
+    @media (max-width: 760px), (max-height: 520px) {
+        .scoreboard-table {
+            max-height: calc(100vh - 60px);
+            max-height: calc(100dvh - 60px);
+        }
+
+        .scoreboard-table th,
+        .scoreboard-table td {
+            padding: 6px;
+        }
+
+        .scoreboard-table .participant-col {
+            min-width: 76px;
+            font-size: 0.85em;
+        }
+
+        .game-info-cell {
+            min-width: 150px;
+            font-size: 0.85em;
+        }
+
+        .team-line {
+            padding: 1px 5px;
+        }
+
+        .game-status,
+        .game-when {
+            padding: 0 5px;
+        }
+    }
+
+    /* Printing: the whole table, unpinned, small enough to fit the columns */
+    @media print {
+        @page {
+            size: landscape;
+            margin: 10mm;
+        }
+
+        .scoreboard-table {
+            overflow: visible;
+            max-height: none;
+        }
+
+        .scoreboard-table th,
+        .scoreboard-table .game-col,
+        .scoreboard-table tbody td:first-child {
+            position: static;
+        }
+
+        .scoreboard-table th,
+        .scoreboard-table td {
+            padding: 3px 4px;
+            font-size: 8pt;
+        }
+
+        .scoreboard-table .participant-col,
+        .game-info-cell {
+            min-width: 0;
+        }
+
+        .scoreboard-table tr {
+            break-inside: avoid;
+        }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<h1>Scoreboard</h1>
+<h1 class="page-title">Scoreboard</h1>
 
-<div class="controls card" style="display: flex; gap: 30px; align-items: center;">
+<div class="controls card no-print" id="page-options">
     <label>
         <input type="checkbox" id="toggle-running-total" onchange="toggleRunningTotal()">
-        <span class="toggle-label">Show Running Total</span>
+        Show Running Total
     </label>
-    <label>
-        <input type="checkbox" id="toggle-printable" onchange="togglePrintable()">
-        <span class="toggle-label">Printable</span>
-    </label>
+    <button type="button" onclick="window.print()">Print</button>
 </div>
 
 <div class="scoreboard-table">
@@ -154,54 +280,29 @@
         <tbody>
             {% for bowl in bowls -%}
             <tr data-bowl-id="{{ bowl.id }}">
+                {%- set is_final = bowl.status == 'final' and bowl.favored_team_score is not none -%}
+                {%- set show_score = bowl.favored_team_score is not none and bowl.status in ['final', 'in_progress'] -%}
+                {%- set winner = bowl.get_winner() if is_final else none %}
                 <td class="game-info-cell" title="{{ bowl.name }}">
-                    <div style="margin-bottom: 5px;">
-                        {% if bowl.status == 'final' and bowl.favored_team_score is not none -%}
-                            {%- set winner = bowl.get_winner() -%}
-                            <span class="team-score {% if winner == 'favored' %}team-winner{% elif winner == 'push' %}team-push{% else %}team-loser{% endif %}" style="font-weight: bold;">
-                                {{ bowl.favored_team }} ({{ ('+' if bowl.spread >= 0 else '-') ~ (bowl.spread|abs|int if bowl.spread == (bowl.spread|int) else bowl.spread|abs) }}) {{ bowl.favored_team_score }}
-                            </span>
-                            <span style="font-weight: bold; margin: 0 8px;">vs</span>
-                            <span class="team-score {% if winner == 'opponent' %}team-winner{% elif winner == 'push' %}team-push{% else %}team-loser{% endif %}" style="font-weight: bold;">
-                                {{ bowl.opponent }} {{ bowl.opponent_score }}
-                            </span>
-                        {% elif bowl.status == 'in_progress' -%}
-                            {%- if bowl.favored_team_score is not none -%}
-                                <span class="team-score" style="font-weight: bold;">
-                                    {{ bowl.favored_team }} ({{ ('+' if bowl.spread >= 0 else '-') ~ (bowl.spread|abs|int if bowl.spread == (bowl.spread|int) else bowl.spread|abs) }}) {{ bowl.favored_team_score }}
-                                </span>
-                                <span style="font-weight: bold; margin: 0 8px;">vs</span>
-                                <span class="team-score" style="font-weight: bold;">
-                                    {{ bowl.opponent }} {{ bowl.opponent_score }}
-                                </span>
-                                <div style="font-size: 0.85em; margin-top: 3px;"><em>In Progress</em></div>
-                            {%- else -%}
-                                <strong>{{ bowl.favored_team }} ({{ ('+' if bowl.spread >= 0 else '-') ~ (bowl.spread|abs|int if bowl.spread == (bowl.spread|int) else bowl.spread|abs) }})</strong>
-                                <span style="font-weight: bold; margin: 0 5px;">vs</span>
-                                <strong>{{ bowl.opponent }}</strong>
-                                <div style="font-size: 0.85em; margin-top: 3px;"><em>In Progress</em></div>
-                            {%- endif -%}
-                        {% elif bowl.status == 'canceled' -%}
-                            <strong>{{ bowl.favored_team }} ({{ ('+' if bowl.spread >= 0 else '-') ~ (bowl.spread|abs|int if bowl.spread == (bowl.spread|int) else bowl.spread|abs) }})</strong>
-                            <span style="font-weight: bold; margin: 0 5px;">vs</span>
-                            <strong>{{ bowl.opponent }}</strong>
-                            <div style="font-size: 0.85em; margin-top: 3px;"><em>Canceled</em></div>
-                        {% else -%}
-                            <strong>{{ bowl.favored_team }} ({{ ('+' if bowl.spread >= 0 else '-') ~ (bowl.spread|abs|int if bowl.spread == (bowl.spread|int) else bowl.spread|abs) }})</strong>
-                            <span style="font-weight: bold; margin: 0 5px;">vs</span>
-                            <strong>{{ bowl.opponent }}</strong>
-                        {% endif %}
+                    <div class="team-line{% if is_final %} {{ 'team-winner' if winner == 'favored' else 'team-push' if winner == 'push' else 'team-loser' }}{% endif %}">
+                        <span>{{ bowl.favored_team }} ({{ ('+' if bowl.spread >= 0 else '-') ~ (bowl.spread|abs|int if bowl.spread == (bowl.spread|int) else bowl.spread|abs) }})</span>
+                        {%- if show_score %}<span>{{ bowl.favored_team_score }}</span>{% endif %}
                     </div>
-                    {%- if bowl.status not in ['final', 'canceled'] %}
-                    <div style="font-size: 0.9em; color: #666; margin-top: 5px;">
-                        <span class="game-time" data-utc="{{ bowl.datetime_utc.isoformat() }}Z">
-                            {{ bowl.datetime_utc.strftime('%b %d, %I:%M %p UTC') }}
-                        </span>
-                        {% if bowl.tv_channel -%}
-                        <span style="margin-left: 10px; font-weight: bold;">{{ bowl.tv_channel }}</span>
-                        {%- endif %}
+                    <div class="team-line{% if is_final %} {{ 'team-winner' if winner == 'opponent' else 'team-push' if winner == 'push' else 'team-loser' }}{% endif %}">
+                        <span>{{ bowl.opponent }}</span>
+                        {%- if show_score %}<span>{{ bowl.opponent_score }}</span>{% endif %}
                     </div>
-                    {%- endif %}
+                    {% if bowl.status == 'in_progress' -%}
+                    <div class="game-status">In Progress</div>
+                    {% elif bowl.status == 'canceled' -%}
+                    <div class="game-status">Canceled</div>
+                    {% endif -%}
+                    {% if bowl.status not in ['final', 'canceled'] -%}
+                    <div class="game-when">
+                        <span class="game-time" data-utc="{{ bowl.datetime_utc.isoformat() }}Z">{{ bowl.datetime_utc.strftime('%b %d, %I:%M %p UTC') }}</span>
+                        {%- if bowl.tv_channel %}<span class="tv">{{ bowl.tv_channel }}</span>{% endif %}
+                    </div>
+                    {% endif -%}
                 </td>
                 {% for participant in participants -%}
                 <td class="pick-cell {#  -#}
@@ -398,17 +499,5 @@ document.addEventListener('DOMContentLoaded', function() {
     // Catch up right away when the tab comes back into view.
     document.addEventListener('visibilitychange', refreshScoreboard);
 });
-
-function togglePrintable() {
-    const container = document.querySelector('.scoreboard-table');
-    const checked = document.getElementById('toggle-printable').checked;
-    if (checked) {
-        container.style.maxHeight = 'none';
-        container.style.overflow = 'visible';
-    } else {
-        container.style.maxHeight = '';
-        container.style.overflow = '';
-    }
-}
 </script>
 {% endblock %}
