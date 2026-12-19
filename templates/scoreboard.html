@@ -36,6 +36,8 @@
             {% for bowl in bowls -%}
             {%- set has_score = bowl.favored_team_score is not none and bowl.status in ['final', 'in_progress'] -%}
             {%- set winner = bowl.get_winner() if bowl.status == 'final' else none -%}
+            {#- Clock, down and who has the ball, while the game is being played -#}
+            {%- set now = live.get(bowl.id) if bowl.status == 'in_progress' else none -%}
             <tr data-bowl-id="{{ bowl.id }}" class="game-{{ bowl.status }}">
                 <td class="game-cell">
                     <div class="game-top">
@@ -46,16 +48,21 @@
                         {% endif %}
                     </div>
                     <div class="team{% if winner == 'favored' %} is-winner{% elif winner == 'opponent' %} is-loser{% elif winner == 'push' %} is-push{% endif %}">
-                        <span class="team-name">{{ bowl.favored_team }}</span><span class="team-spread">{{ ('+' if bowl.spread >= 0 else '-') ~ (bowl.spread|abs|int if bowl.spread == (bowl.spread|int) else bowl.spread|abs) }}</span>
+                        <span class="team-name">{{ bowl.favored_team }}</span>{% if now and now.possession == 'favored' %}<span class="has-ball" title="Has the ball">&#127944;</span>{% endif %}<span class="team-spread">{{ ('+' if bowl.spread >= 0 else '-') ~ (bowl.spread|abs|int if bowl.spread == (bowl.spread|int) else bowl.spread|abs) }}</span>
                         {%- if has_score %}<span class="team-pts">{{ bowl.favored_team_score }}</span>{% endif %}
                     </div>
                     <div class="team{% if winner == 'opponent' %} is-winner{% elif winner == 'favored' %} is-loser{% elif winner == 'push' %} is-push{% endif %}">
-                        <span class="team-name">{{ bowl.opponent }}</span>
+                        <span class="team-name">{{ bowl.opponent }}</span>{% if now and now.possession == 'opponent' %}<span class="has-ball" title="Has the ball">&#127944;</span>{% endif %}
                         {%- if has_score %}<span class="team-pts">{{ bowl.opponent_score }}</span>{% endif %}
                     </div>
                     {%- if bowl.status not in ['final', 'canceled'] %}
                     <div class="game-meta">
+                        {% if now and now.clock -%}
+                        <span class="live-clock">{{ now.clock }}</span>
+                        {% if now.down %}<span class="live-down{% if now.red_zone %} is-red-zone{% endif %}">{{ now.down }}</span>{% endif %}
+                        {%- else -%}
                         <span class="game-time" data-utc="{{ bowl.datetime_utc.isoformat() }}Z">{{ bowl.datetime_utc.strftime('%b %d, %I:%M %p UTC') }}</span>
+                        {%- endif %}
                         {% if bowl.tv_channel %}<span class="tv">{{ bowl.tv_channel }}</span>{% endif %}
                     </div>
                     {%- endif %}
@@ -164,6 +171,7 @@ function buildPinnedHead() {
 // scrolling container element is kept, so the reader's scroll position, the
 // checkboxes and any text selection outside the table stay as they were.
 const REFRESH_MS = 60 * 1000;
+const LIVE_REFRESH_MS = 15 * 1000;   // while a game is being played: the clock and down move fast
 let lastTableHtml = null;   // server HTML of the table, before local time conversion
 let refreshing = false;
 
@@ -251,7 +259,13 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('pinned-head').scrollLeft = box.scrollLeft;
     }, {passive: true});
     window.addEventListener('resize', buildPinnedHead);
-    setInterval(refreshScoreboard, REFRESH_MS);
+    (function scheduleRefresh() {
+        const live = document.querySelector('#scoreboard tr.game-in_progress');
+        setTimeout(async function () {
+            await refreshScoreboard();
+            scheduleRefresh();
+        }, live ? LIVE_REFRESH_MS : REFRESH_MS);
+    })();
     // Catch up right away when the tab comes back into view.
     document.addEventListener('visibilitychange', refreshScoreboard);
 });

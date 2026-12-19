@@ -112,6 +112,11 @@ td.game-cell { position: sticky; left: 0; z-index: 5; background: var(--surface)
 .team.is-push { color: var(--push-text); }
 .game-meta { display: flex; gap: 8px; align-items: center; font-size: .74rem; color: var(--muted); margin-top: 2px; }
 .badge { flex: none; font-size: .62rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; background: var(--border-soft); color: var(--muted); }
+.has-ball { font-size: .72em; line-height: 1; }
+.live-clock { font-family: var(--font-num); font-weight: 700; color: var(--text); white-space: nowrap; }
+.live-down { white-space: nowrap; }
+.live-down.is-red-zone { color: var(--live); font-weight: 600; }
+.game-in_progress .game-meta { flex-wrap: wrap; row-gap: 0; }
 .badge-live { background: var(--live); color: #fff; }
 .badge-live::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #fff; margin-right: 5px; vertical-align: 1px; }
 .tv { font-weight: 700; }

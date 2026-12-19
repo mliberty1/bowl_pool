@@ -628,6 +628,7 @@ def scoreboard():
                            scores=scores,
                            round_locked=round_locked,
                            pick_counts=pick_counts,
+                           live=dict(score_updater.live),
                            total_participants=len(participants))
 
 

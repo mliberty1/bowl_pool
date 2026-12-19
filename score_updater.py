@@ -21,6 +21,12 @@ class ScoreUpdater:
         # update_scores (scheduler thread, admin button) and apply_games
         # (WebSocket listener thread) must not write at the same time.
         self._lock = threading.Lock()
+        # What is happening right now in each game in progress, by bowl id:
+        # {'clock': 'Q3 8:42', 'down': '2nd & 7 at TENN 34',
+        #  'possession': 'favored' | 'opponent' | None, 'red_zone': bool}.
+        # Kept in memory only: it is refilled from ESPN within seconds of a
+        # restart and is worthless once the game ends.
+        self.live = {}
 
     def _active_bowls(self):
         """Bowls that have kicked off and aren't finished or canceled."""
@@ -162,16 +168,25 @@ class ScoreUpdater:
 
             # Update bowl if we have valid data
             if favored_score is not None and opponent_score is not None:
+                before = (bowl.favored_team_score, bowl.opponent_score, bowl.status)
                 bowl.favored_team_score = favored_score
                 bowl.opponent_score = opponent_score
 
                 # Only update status if the transition is valid (forward-only)
                 if self._is_valid_status_transition(bowl.status, new_status):
                     bowl.status = new_status
-                    logger.info(f"Updated {bowl.name}: {bowl.favored_team} {favored_score} vs {bowl.opponent} {opponent_score} ({new_status})")
                 else:
                     logger.warning(f"Skipped invalid status transition for {bowl.name}: {bowl.status} -> {new_status}")
-                    logger.info(f"Updated scores for {bowl.name}: {bowl.favored_team} {favored_score} vs {bowl.opponent} {opponent_score} (status unchanged: {bowl.status})")
+
+                # The clock and down change far more often than the score, so
+                # only a change of score or status is worth a log line.
+                if before != (favored_score, opponent_score, bowl.status):
+                    logger.info(f"Updated {bowl.name}: {bowl.favored_team} {favored_score} vs {bowl.opponent} {opponent_score} ({bowl.status})")
+
+                if bowl.status == 'in_progress' and new_status == 'in_progress':
+                    self.live[bowl.id] = self._live_details(bowl, competition)
+                else:
+                    self.live.pop(bowl.id, None)
 
                 return True
 
@@ -180,6 +195,50 @@ class ScoreUpdater:
         except Exception as e:
             logger.error(f"Error updating {bowl.name}: {e}")
             return False
+
+    def _live_details(self, bowl, competition):
+        """Clock, down and possession for a game in progress (see self.live)."""
+        status = competition.get('status') or {}
+        status_name = (status.get('type') or {}).get('name') or ''
+        period = status.get('period') or 0
+        clock = status.get('displayClock') or ''
+        if 'HALFTIME' in status_name:
+            clock_text = 'Halftime'
+        elif 'END_PERIOD' in status_name:
+            clock_text = f'End Q{period}' if period <= 4 else 'End OT'
+        elif period > 4:
+            clock_text = 'OT'
+        elif period:
+            clock_text = f'Q{period} {clock}'.strip()
+        else:
+            clock_text = ''
+
+        situation = competition.get('situation') or {}
+        down = situation.get('downDistanceText') or situation.get('shortDownDistanceText') or ''
+
+        # 'possession' is the id of the team with the ball. Between drives
+        # (after a score, say) ESPN drops the down text but can leave the
+        # last drive's possession and red-zone flag behind, so both count
+        # only while there is a down to go with them.
+        possession = None
+        team_id = str(situation.get('possession') or '') if down else ''
+        if team_id:
+            for competitor in competition.get('competitors', []):
+                team = competitor.get('team') or {}
+                if str(competitor.get('id') or team.get('id') or '') != team_id:
+                    continue
+                name = team.get('displayName', '')
+                if self._teams_match(name, bowl.favored_team):
+                    possession = 'favored'
+                elif self._teams_match(name, bowl.opponent):
+                    possession = 'opponent'
+
+        return {
+            'clock': clock_text,
+            'down': down,
+            'possession': possession,
+            'red_zone': bool(down and situation.get('isRedZone')),
+        }
 
     def _find_matching_game(self, bowl, espn_games):
         """Find ESPN game that matches the bowl game."""

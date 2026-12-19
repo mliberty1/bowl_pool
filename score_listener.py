@@ -43,11 +43,11 @@ class FastcastListener:
 
     def __init__(self, on_games):
         """on_games(games) is called from the listener thread with games in
-        the shape of the REST scoreboard's events, whenever a score or status
-        changes (and once for every game after each (re)connect)."""
+        the shape of the REST scoreboard's events, whenever a score, status,
+        clock, down or possession changes (and once for every game after each (re)connect)."""
         self.on_games = on_games
         self.events = {}        # uid -> full event dict from the feed
-        self.signatures = {}    # uid -> last (status, scores) passed to on_games
+        self.signatures = {}    # uid -> last (status, scores, situation) passed to on_games
         self.connected = False
         self._thread = None
 
@@ -185,7 +185,7 @@ class FastcastListener:
             self.signatures.pop(key, None)
 
     def _publish(self, uids):
-        """Pass on the games among uids whose score or status changed."""
+        """Pass on the games among uids whose score, status or situation changed."""
         games = []
         for uid in list(uids):
             event = self.events.get(uid)
@@ -196,9 +196,14 @@ class FastcastListener:
             except (KeyError, TypeError, AttributeError):
                 continue    # not a normal two-team game (yet)
             status = game["competitions"][0]["status"]["type"]
+            competition = game["competitions"][0]
+            situation = competition.get("situation") or {}
             signature = (
                 status.get("name"), status.get("state"), status.get("completed"),
-                tuple(c.get("score") for c in game["competitions"][0]["competitors"]),
+                tuple(c.get("score") for c in competition["competitors"]),
+                # what the scoreboard shows for a game in progress
+                competition["status"].get("displayClock"), competition["status"].get("period"),
+                situation.get("downDistanceText"), situation.get("possession"),
             )
             if self.signatures.get(uid) != signature:
                 self.signatures[uid] = signature
@@ -213,10 +218,16 @@ class FastcastListener:
             "id": event.get("id"),
             "competitions": [{
                 "competitors": [
-                    {"team": {"displayName": c["displayName"], "location": c.get("location")},
+                    {"id": c.get("id"),
+                     "team": {"displayName": c["displayName"], "location": c.get("location")},
                      "score": c.get("score")}
                     for c in event["competitors"]
                 ],
-                "status": {"type": dict(event["fullStatus"]["type"])},
+                "status": {
+                    "type": dict(event["fullStatus"]["type"]),
+                    "displayClock": event["fullStatus"].get("displayClock"),
+                    "period": event["fullStatus"].get("period"),
+                },
+                "situation": event.get("situation"),
             }],
         }
