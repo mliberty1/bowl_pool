@@ -13,7 +13,7 @@
 
     <table style="width: 100%; border-collapse: collapse;">
         <thead>
-            <tr style="background-color: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+            <tr>
                 <th style="padding: 10px; text-align: left;">Round Name</th>
                 <th style="padding: 10px; text-align: center;">Status</th>
                 <th style="padding: 10px; text-align: center;">Games in Round</th>
@@ -58,7 +58,7 @@
     </table>
 </div>
 
-<div class="card" style="margin-top: 20px; background-color: #f8f9fa;">
+<div class="card note-plain" style="margin-top: 20px;">
     <h3>How Round Locking Works</h3>
     <ul>
         <li><strong>Unlocked Rounds:</strong> Games from this round will appear on the picks page (if they haven't started yet)</li>
@@ -70,7 +70,7 @@
 
 {% if missing_rounds %}
 <div class="card" style="margin-top: 20px; border: 2px solid #ffc107;">
-    <h3 style="color: #856404;">⚠️ Missing Round Status Entries</h3>
+    <h3>⚠️ Missing Round Status Entries</h3>
     <p>The following rounds exist in bowls but don't have status entries:</p>
     <ul>
         {% for round_name in missing_rounds %}

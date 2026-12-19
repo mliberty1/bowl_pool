@@ -1,0 +1,194 @@
+/* Stadium Lights: a dark scoreboard look with a regal purple bar.
+   Loaded after each page's own styles, so the rules here win. Colours are
+   variables; printing swaps them for a light, paper-friendly set. */
+:root {
+  --font: 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-num: 'JetBrains Mono', Consolas, monospace;
+  --bg: #0a0f1a; --surface: #111827; --surface-2: #0f1624; --text: #e5e7eb; --muted: #8492a8;
+  --border: #223049; --border-soft: #19233a; --radius: 10px; --radius-sm: 7px;
+  --shadow: 0 0 0 1px rgba(255,255,255,.02), 0 8px 24px rgba(0,0,0,.35);
+  --brand: #2e154f; --brand-hover: #3b1c66; --brand-edge: #b79cf0; --on-brand: #fff;
+  --accent: #a3e635; --accent-soft: rgba(163,230,53,.12); --on-accent: #10160a;
+  --link: #b79cf0;
+  --th-bg: #0d1422; --th-text: #cbd5e1; --leader: #a3e635;
+  --win-bg: rgba(34,197,94,.16); --win-text: #4ade80;
+  --loss-bg: rgba(239,68,68,.13); --loss-text: #f87171;
+  --push-bg: rgba(234,179,8,.14); --push-text: #facc15;
+  --rare-bg: rgba(234,179,8,.10); --rare-text: #fde68a;
+  --unique-bg: rgba(244,114,182,.12); --unique-text: #f9a8d4;
+  --info-bg: rgba(56,189,248,.13); --info-text: #7dd3fc;
+  --live: #ef4444; --total-bg: #0d1422; --danger: #f87171;
+  color-scheme: dark;
+}
+
+body { font-family: var(--font); color: var(--text); background: var(--bg); line-height: 1.5; }
+
+/* ---- Navigation ---- */
+nav { background: var(--brand); color: var(--on-brand); margin-bottom: 24px; }
+nav .nav-content { min-height: 60px; }
+nav h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -.01em; color: #fff; }
+nav h1::after { content: ' \25CF'; color: var(--accent); font-size: .6em; vertical-align: middle; }
+nav ul { gap: 4px; }
+nav a { color: #fff; padding: 8px 12px; border-radius: var(--radius-sm); font-size: .95rem; font-weight: 500; }
+nav a:hover, .menu-button:hover, .menu-button[aria-expanded="true"] { background: rgba(255,255,255,.14); }
+nav a.active { background: rgba(255,255,255,.2); box-shadow: inset 0 -3px 0 var(--accent); font-weight: 700; }
+.menu-button { color: #fff; border-radius: var(--radius-sm); }
+.menu-panel { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-top: 0; box-shadow: 0 10px 24px rgba(0,0,0,.6); }
+.menu-panel a { color: var(--text); }
+.menu-panel a:hover, .menu-panel a.active { background: var(--border-soft); }
+.menu-panel a.active { box-shadow: inset 3px 0 0 var(--accent); }
+.menu-panel #menu-options:not(:empty) { border-bottom-color: var(--border); }
+
+/* ---- Shared pieces ---- */
+.container h1 { font-size: 1.7rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.container a:not(.btn) { color: var(--link); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+table { background: var(--surface); }
+th, td { border: 1px solid var(--border); }
+th { background: var(--th-bg); color: var(--th-text); }
+tr:nth-child(even) { background: var(--surface-2); }
+button, .btn { background: var(--brand); color: var(--on-brand); border-radius: var(--radius-sm); font-family: var(--font); font-weight: 600; padding: 10px 18px; }
+button:hover, .btn:hover { background: var(--brand-hover); }
+.btn-success { background: var(--accent); color: var(--on-accent); }
+.btn-success:hover { background: var(--accent); filter: brightness(.92); }
+.btn-danger, .btn-danger:hover { background: transparent; color: var(--danger); box-shadow: inset 0 0 0 1.5px var(--danger); }
+.btn-danger:hover { background: var(--loss-bg); }
+input[type="text"], input[type="email"], input[type="number"], input[type="datetime-local"], input[type="password"], select, textarea {
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: var(--font);
+}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-edge); }
+.flash { border-radius: var(--radius-sm); }
+.flash.success { background: var(--win-bg); color: var(--win-text); border-color: transparent; }
+.flash.error { background: var(--loss-bg); color: var(--loss-text); border-color: transparent; }
+.flash.info { background: var(--info-bg); color: var(--info-text); border-color: transparent; }
+
+/* Callout boxes on the profile and admin pages */
+.note { border-radius: var(--radius-sm); }
+.note-info { background: var(--info-bg); color: var(--info-text); border: 1px solid transparent; }
+.note-warn { background: var(--push-bg); color: var(--push-text); border: 1px solid transparent; }
+.note-plain { background: var(--surface-2); color: var(--text); }
+.card.note-info, .card.note-warn { border-color: currentColor; }
+pre, code { font-family: var(--font-num); }
+
+/* ---- Scoreboard ---- */
+.page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.controls { display: flex; align-items: center; gap: 20px; font-size: .9rem; color: var(--muted); }
+.controls label { display: flex; align-items: center; gap: 7px; margin: 0; cursor: pointer; font-weight: 500; }
+.controls button, .controls button:hover { background: none; color: inherit; padding: 0; font-size: inherit; font-weight: 500; }
+.controls button:hover { color: var(--text); text-decoration: underline; }
+.menu-panel .controls { flex-direction: column; align-items: stretch; gap: 0; font-size: 1rem; color: var(--text); }
+.menu-panel .controls label, .menu-panel .controls button { padding: 10px 12px; text-align: left; }
+
+/* The table scrolls inside this box, both ways, with the header row, the
+   game column and the totals pinned. */
+.scoreboard-table { overflow: auto; max-height: calc(100vh - 170px); max-height: calc(100dvh - 170px); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.scoreboard-table table { border-collapse: separate; border-spacing: 0; background: transparent; table-layout: fixed; --game-w: 264px; --col-w: 82px; min-width: calc(var(--game-w) + var(--cols, 12) * var(--col-w)); }
+.scoreboard-table .game-col { width: var(--game-w); }
+.scoreboard-table tr:nth-child(even) { background: transparent; }
+.scoreboard-table th, .scoreboard-table td { border: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border-soft); }
+.scoreboard-table thead th { position: sticky; top: 0; z-index: 10; background: var(--th-bg); color: var(--th-text); text-align: center; padding: 9px 4px; vertical-align: bottom; }
+.p-name { display: block; font-size: .82rem; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.p-total { display: block; font-family: var(--font-num); font-size: 1.25rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+th.is-leader .p-total { color: var(--leader); text-shadow: 0 0 14px rgba(163,230,53,.55); }
+.scoreboard-table thead th.game-col { left: 0; z-index: 20; text-align: left; padding-left: 12px; }
+td.game-cell { position: sticky; left: 0; z-index: 5; background: var(--surface); padding: 8px 12px; border-right: 1px solid var(--border); }
+.game-top { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+.game-name { flex: 1; min-width: 0; font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.team { display: flex; align-items: baseline; gap: 6px; line-height: 1.35; }
+.team-name { font-weight: 600; }
+.team-spread { font-size: .76rem; color: var(--muted); font-family: var(--font-num); }
+.team-pts { margin-left: auto; font-family: var(--font-num); font-weight: 700; font-variant-numeric: tabular-nums; }
+.team.is-loser { color: var(--muted); }
+.team.is-loser .team-name, .team.is-loser .team-pts { font-weight: 500; }
+.team.is-winner .team-name::after { content: ' \2713'; color: var(--win-text); font-size: .8em; }
+.team.is-push { color: var(--push-text); }
+.game-meta { display: flex; gap: 8px; align-items: center; font-size: .74rem; color: var(--muted); margin-top: 2px; }
+.badge { flex: none; font-size: .62rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; padding: 1px 7px; border-radius: 999px; background: var(--border-soft); color: var(--muted); }
+.badge-live { background: var(--live); color: #fff; }
+.badge-live::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #fff; margin-right: 5px; vertical-align: 1px; }
+.tv { font-weight: 700; }
+.pick-cell { text-align: center; font-size: .8rem; padding: 6px 5px; line-height: 1.25; }
+.pick-team { display: block; }
+.score-display { display: block; font-family: var(--font-num); font-weight: 700; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.pick-hidden, .pick-none { color: var(--muted); font-style: italic; font-size: .78rem; }
+.pick-winner { background: var(--win-bg); color: var(--win-text); font-weight: 600; }
+.pick-loser { background: var(--loss-bg); color: var(--loss-text); }
+.pick-push { background: var(--push-bg); color: var(--push-text); }
+.pick-rare { background: var(--rare-bg); color: var(--rare-text); }
+.pick-unique { background: var(--unique-bg); color: var(--unique-text); font-weight: 600; }
+.game-in_progress td.game-cell { box-shadow: inset 3px 0 0 var(--live); }
+.total-row td { position: sticky; bottom: 0; z-index: 6; background: var(--total-bg); font-family: var(--font-num); font-weight: 700; font-size: 1rem; border-top: 2px solid var(--border); border-bottom: 0; }
+.total-row td.game-cell { z-index: 7; font-family: var(--font); text-transform: uppercase; letter-spacing: .06em; font-size: .8rem; }
+.total-row td.is-leader { color: var(--leader); }
+
+/* Past seasons (history pages keep their older table markup) */
+.game-info-cell, .scoreboard-table tbody td.game-info-cell { background: var(--surface); }
+.team-score.team-winner { background: var(--win-bg); color: var(--win-text); }
+.team-score.team-loser { background: var(--surface-2); color: var(--muted); }
+.team-score.team-push { background: var(--push-bg); color: var(--push-text); }
+.scoreboard-table .total-row td:first-child { background: var(--total-bg); }
+
+/* ---- My Picks ---- */
+.lede { color: var(--muted); margin: 4px 0 14px; }
+.help-text { color: var(--muted); font-size: .88rem; background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--brand-edge); border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 16px; }
+.empty-note { text-align: center; padding: 40px; color: var(--muted); }
+.status-indicator { border-radius: var(--radius-sm); padding: 10px 16px; font-size: .9rem; letter-spacing: .02em; border-color: transparent; }
+.status-complete { background: var(--win-bg); color: var(--win-text); }
+.status-incomplete { background: var(--loss-bg); color: var(--loss-text); }
+.status-locked { background: var(--surface); color: var(--muted); border-color: var(--border); }
+.pick-row { gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; box-shadow: var(--shadow); }
+.pick-row.locked { background: var(--surface-2); }
+.pick-row strong { font-weight: 600; }
+.game-info, .save-status, .spread { color: var(--muted); }
+.game-info { font-size: .82rem; }
+.spread { font-family: var(--font-num); font-size: .95rem; }
+.team-pick { border: 2px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font-weight: 600; }
+.team-pick:hover:not(.disabled) { border-color: var(--brand-edge); background: rgba(183,156,240,.12); }
+/* Your pick: the same purple as the bar, white text */
+.team-pick.selected { border-color: var(--brand-edge); background: var(--brand); color: var(--on-brand); font-weight: 700; box-shadow: 0 0 14px rgba(140,90,220,.45); }
+.save-status.saving { color: var(--push-text); }
+.save-status.saved { color: var(--win-text); }
+
+/* ---- Small screens (same query as the compact layout in base.html) ---- */
+@media screen and (max-width: 760px), screen and (max-height: 520px) {
+  nav { margin-bottom: 8px; }
+  nav .nav-content { min-height: 44px; }
+  .page-head { margin: 0; }
+  .scoreboard-table { max-height: calc(100vh - 54px); max-height: calc(100dvh - 54px); }
+  .scoreboard-table table { --game-w: 168px; --col-w: 74px; }
+  .scoreboard-table thead th { padding: 5px 3px; }
+  .p-name { font-size: .76rem; }
+  .p-total { font-size: 1.05rem; }
+  td.game-cell { padding: 5px 8px; font-size: .88rem; }
+  .game-name { display: none; }
+  /* No room for the bowl name: drop its line, keep only a Live badge */
+  .game-top { position: absolute; right: 6px; bottom: 5px; margin: 0; }
+  .game-top .badge-final { display: none; }
+  .game-in_progress .game-meta { padding-right: 52px; }
+  .pick-cell { font-size: .76rem; padding: 5px 3px; }
+  .total-row td { position: static; }
+  .total-row td.game-cell { position: sticky; bottom: auto; }
+}
+
+/* ---- Printing: light colours, the whole table, nothing pinned ---- */
+@media print {
+  @page { size: landscape; margin: 10mm; }
+  :root {
+    --bg: #fff; --surface: #fff; --surface-2: #fafafa; --text: #111; --muted: #555;
+    --border: #bbb; --border-soft: #ddd; --shadow: none;
+    --th-bg: #eee; --th-text: #111; --leader: #111; --total-bg: #eee; --link: #111;
+    --win-bg: #d4edda; --win-text: #155724; --loss-bg: #f8d7da; --loss-text: #721c24;
+    --push-bg: #fff3cd; --push-text: #856404; --rare-bg: transparent; --rare-text: inherit;
+    --unique-bg: transparent; --unique-text: inherit;
+    color-scheme: light;
+  }
+  .page-head { display: none; }
+  .scoreboard-table { overflow: visible; max-height: none; border: 0; border-radius: 0; }
+  .scoreboard-table table { --game-w: 150px; min-width: 0; width: 100%; }
+  .scoreboard-table thead th, td.game-cell, .total-row td { position: static; }
+  .scoreboard-table th, .scoreboard-table td, td.game-cell { padding: 2px 4px; font-size: 8pt; }
+  .p-name, .p-total, .pick-cell, .score-display, .game-meta, .team-spread { font-size: 8pt; }
+  .game-name, .badge { font-size: 6pt; }
+  th.is-leader .p-total { text-shadow: none; }
+  .scoreboard-table tr { break-inside: avoid; }
+}

@@ -7,8 +7,8 @@
 
 <p><a href="{{ url_for('admin_index') }}">&larr; Back to Admin Dashboard</a></p>
 
-<div class="card" style="background-color: #fff3cd; border: 2px solid #856404;">
-    <h2 style="color: #856404;">Current Status</h2>
+<div class="card note-warn">
+    <h2>Current Status</h2>
 
     <p><strong>Real Current Time:</strong> {{ real_datetime.strftime('%Y-%m-%d %H:%M:%S UTC') }}</p>
 
@@ -68,7 +68,7 @@
             <input type="datetime-local" id="override_datetime" name="override_datetime"
                    value="{{ settings.override_datetime.strftime('%Y-%m-%dT%H:%M') if settings.override_datetime else '' }}"
                    required>
-            <small style="color: #666; display: block; margin-top: 5px;">
+            <small style="color: var(--muted); display: block; margin-top: 5px;">
                 Enter time in UTC. Leave this page to see the datetime-local widget in your timezone.
             </small>
         </div>
@@ -77,7 +77,7 @@
     </form>
 </div>
 
-<div class="card" style="background-color: #d1ecf1;">
+<div class="card note-info">
     <h2>Quick Test Scenarios</h2>
     <p>Set time to test different scenarios:</p>
 

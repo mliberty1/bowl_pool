@@ -16,7 +16,7 @@
         <li>All settings and configuration</li>
     </ul>
 
-    <div style="background-color: #d1ecf1; border: 1px solid #bee5eb; border-radius: 5px; padding: 15px; margin: 20px 0;">
+    <div class="note note-info" style="border-radius: 5px; padding: 15px; margin: 20px 0;">
         <strong>Backup Format:</strong> SQL dump file that can be restored using database tools
         <br>
         <strong>Filename:</strong> bowl_pool_backup_YYYYMMDD_HHMMSS.sql
@@ -27,7 +27,7 @@
     </a>
 </div>
 
-<div class="card" style="background-color: #fff3cd; border: 1px solid #ffc107;">
+<div class="card note-warn">
     <h2>Backup Information</h2>
 
     <h3>What is included in the backup?</h3>
@@ -35,13 +35,13 @@
 
     <h3>How to restore a backup (SQLite)?</h3>
     <p>If you need to restore from a backup:</p>
-    <pre style="background-color: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto;">
+    <pre class="note note-plain" style="padding: 10px; border-radius: 4px; overflow-x: auto;">
 # Stop the application first
 # Then restore the backup:
 sqlite3 /var/data/instance/bowl_pool.db &lt; bowl_pool_backup_YYYYMMDD_HHMMSS.sql</pre>
 
     <h3>How to restore a backup (PostgreSQL)?</h3>
-    <pre style="background-color: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto;">
+    <pre class="note note-plain" style="padding: 10px; border-radius: 4px; overflow-x: auto;">
 # Using psql:
 psql [DATABASE_URL] &lt; bowl_pool_backup_YYYYMMDD_HHMMSS.sql</pre>
 

@@ -7,7 +7,7 @@
 
 <p><a href="{{ url_for('scoreboard') }}">&larr; Back to Scoreboard</a></p>
 
-<div class="card" style="margin-bottom: 20px; background-color: #e8f4f8;">
+<div class="card note-info" style="margin-bottom: 20px;">
     <h3>Automatic Score Updates</h3>
     <p>Scores are automatically updated from ESPN every 5 minutes. You can also manually trigger an update:</p>
     <form method="POST" action="{{ url_for('admin_update_scores') }}" style="margin: 0;">
@@ -60,7 +60,7 @@
         <button type="submit" class="btn btn-success">Update {{ bowl.name }}</button>
 
         {% if bowl.favored_team_score is not none and bowl.opponent_score is not none %}
-        <div style="margin-top: 10px; padding: 10px; background-color: #e8f4f8; border-radius: 4px;">
+        <div class="note note-info" style="margin-top: 10px; padding: 10px; border-radius: 4px;">
             <strong>Winner against spread:</strong>
             {% set winner = bowl.get_winner() %}
             {% if winner == 'favored' %}

@@ -124,7 +124,7 @@
 {% block content %}
 <h1>My Picks - {{ participant.get_display_name() }}</h1>
 
-<div>Select the winning team for each game.</div>
+<div class="lede">Select the winning team for each game.</div>
 
 {% if not has_unlocked_games %}
     <div class="status-indicator status-locked">
@@ -140,7 +140,7 @@
     </div>
 {% endif %}
 
-<div>The point spread is added to the team on the left to compute the final score.
+<div class="help-text">The point spread is added to the team on the left to compute the final score.
 The team with the higher score after the spread is the winner.
 If the spread is negative, then the left (first) team is favored.
 If the spread is positive, then the right (second) team is favored.</div>
@@ -189,7 +189,7 @@ If the spread is positive, then the right (second) team is favored.</div>
         </div>
         {% endfor %}
     {% else %}
-        <div style="text-align: center; padding: 40px; color: #666;">
+        <div class="empty-note">
             <p style="font-size: 1.2em;">No games available for picking at this time.</p>
             <p>All games have already started. Visit the <a href="{{ url_for('scoreboard') }}">scoreboard</a> to see the results!</p>
         </div>

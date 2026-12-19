@@ -2,307 +2,58 @@
 
 {% block title %}Scoreboard - Bowl Pool{% endblock %}
 
-{% block extra_css %}
-<style>
-    /* The table scrolls inside this box, both ways, with the header row and
-       the game column pinned. The box fills what is left of the screen. */
-    .scoreboard-table {
-        overflow: auto;
-        max-height: calc(100vh - 250px);
-        max-height: calc(100dvh - 250px);
-    }
-
-    .scoreboard-table table {
-        border-collapse: collapse;
-        border-spacing: 0;
-    }
-
-    .scoreboard-table th {
-        position: sticky;
-        top: 0;
-        background-color: #2c3e50;
-        z-index: 10;
-    }
-
-    .scoreboard-table .game-col {
-        position: sticky;
-        left: 0;
-        z-index: 20;
-        background-color: #34495e;
-    }
-
-    .scoreboard-table .participant-col {
-        text-align: center;
-        min-width: 94px;
-    }
-
-    .scoreboard-table tbody td:first-child {
-        position: sticky;
-        left: 0;
-        background-color: white;
-        z-index: 5;
-    }
-
-    .scoreboard-table .total-row td:first-child {
-        background-color: #e8e8e8;
-    }
-
-    /* Game column: one team per line, name left and score right */
-    .game-info-cell {
-        min-width: 200px;
-        line-height: 1.3;
-    }
-
-    .team-line {
-        display: flex;
-        justify-content: space-between;
-        gap: 10px;
-        padding: 2px 8px;
-        border-radius: 3px;
-        font-weight: bold;
-    }
-
-    .team-winner {
-        background-color: #d4edda;
-        color: #155724;
-    }
-
-    .team-loser {
-        background-color: #f8f9fa;
-        color: #6c757d;
-    }
-
-    .team-push {
-        background-color: #fff3cd;
-        color: #856404;
-    }
-
-    .game-status,
-    .game-when {
-        padding: 0 8px;
-        font-size: 0.85em;
-        color: #666;
-    }
-
-    .game-status {
-        font-style: italic;
-        color: inherit;
-    }
-
-    .game-when .tv {
-        margin-left: 6px;
-        font-weight: bold;
-    }
-
-    .pick-cell {
-        text-align: center;
-        padding: 8px;
-        font-size: 0.85em;
-        line-height: 1.3;
-    }
-
-    .pick-winner {
-        background-color: #d4edda;
-        color: #155724;
-        font-weight: bold;
-    }
-
-    .pick-loser {
-        background-color: #f8d7da;
-        color: #721c24;
-    }
-
-    .pick-push {
-        background-color: #fff3cd;
-        color: #856404;
-    }
-
-    .pick-pending {
-        background-color: #f9f9f9;
-    }
-
-    .pick-unique {
-        background-color: #f8d7da;
-        color: #721c24;
-    }
-
-    .pick-rare {
-        background-color: #fff3cd;
-        color: #856404;
-    }
-
-    .total-row {
-        font-weight: bold;
-        background-color: #e8e8e8;
-    }
-
-    .total-row td {
-        border-top: 3px solid #2c3e50;
-    }
-
-    .controls {
-        display: flex;
-        gap: 30px;
-        align-items: center;
-        margin-bottom: 20px;
-        padding: 15px;
-        background: white;
-        border-radius: 4px;
-    }
-
-    .controls label {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        margin-bottom: 0;
-        cursor: pointer;
-    }
-
-    .controls button {
-        background: none;
-        color: #2c3e50;
-        padding: 0;
-        font-size: inherit;
-        font-weight: 500;
-    }
-
-    .controls button:hover {
-        background: none;
-        text-decoration: underline;
-    }
-
-    /* Inside the small-screen menu (see base.html) */
-    .menu-panel .controls {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0;
-        margin: 0;
-        padding: 0;
-        box-shadow: none;
-    }
-
-    .menu-panel .controls label,
-    .menu-panel .controls button {
-        padding: 10px 12px;
-        text-align: left;
-    }
-
-    /* Small screens: the table gets the whole screen under the tab bar.
-       Same query as the compact layout in base.html. */
-    @media (max-width: 760px), (max-height: 520px) {
-        .scoreboard-table {
-            max-height: calc(100vh - 60px);
-            max-height: calc(100dvh - 60px);
-        }
-
-        .scoreboard-table th,
-        .scoreboard-table td {
-            padding: 6px;
-        }
-
-        .scoreboard-table .participant-col {
-            min-width: 76px;
-            font-size: 0.85em;
-        }
-
-        .game-info-cell {
-            min-width: 150px;
-            font-size: 0.85em;
-        }
-
-        .team-line {
-            padding: 1px 5px;
-        }
-
-        .game-status,
-        .game-when {
-            padding: 0 5px;
-        }
-    }
-
-    /* Printing: the whole table, unpinned, small enough to fit the columns */
-    @media print {
-        @page {
-            size: landscape;
-            margin: 10mm;
-        }
-
-        .scoreboard-table {
-            overflow: visible;
-            max-height: none;
-        }
-
-        .scoreboard-table th,
-        .scoreboard-table .game-col,
-        .scoreboard-table tbody td:first-child {
-            position: static;
-        }
-
-        .scoreboard-table th,
-        .scoreboard-table td {
-            padding: 3px 4px;
-            font-size: 8pt;
-        }
-
-        .scoreboard-table .participant-col,
-        .game-info-cell {
-            min-width: 0;
-        }
-
-        .scoreboard-table tr {
-            break-inside: avoid;
-        }
-    }
-</style>
-{% endblock %}
+{# Styles for this page are in static/theme.css #}
 
 {% block content %}
-<h1 class="page-title">Scoreboard</h1>
-
-<div class="controls card no-print" id="page-options">
-    <label>
-        <input type="checkbox" id="toggle-running-total" onchange="toggleRunningTotal()">
-        Show Running Total
-    </label>
-    <button type="button" onclick="window.print()">Print</button>
+{%- set ns = namespace(max=-9999) -%}
+{%- for p in participants -%}
+  {%- if scores[p.id]['total'] > ns.max %}{% set ns.max = scores[p.id]['total'] %}{% endif -%}
+{%- endfor -%}
+<div class="page-head">
+    <h1 class="page-title">Scoreboard</h1>
+    <div class="controls no-print" id="page-options">
+        <label><input type="checkbox" id="toggle-running-total" onchange="toggleRunningTotal()"> <span>Show Running Total</span></label>
+        <button type="button" onclick="window.print()">Print</button>
+    </div>
 </div>
 
 <div class="scoreboard-table">
-    <table id="scoreboard">
+    <table id="scoreboard" style="--cols: {{ participants|length }}">
         <thead>
             <tr>
                 <th class="game-col">Bowl Game</th>
                 {% for participant in participants -%}
-                <th class="participant-col">{{ participant.get_display_name() }}</th>
+                <th class="participant-col{% if scores[participant.id]['total'] == ns.max %} is-leader{% endif %}"><span class="p-name">{{ participant.get_display_name() }}</span><span class="p-total">{{ scores[participant.id]['total'] }}</span></th>
                 {%- endfor %}
             </tr>
         </thead>
         <tbody>
             {% for bowl in bowls -%}
-            <tr data-bowl-id="{{ bowl.id }}">
-                {%- set is_final = bowl.status == 'final' and bowl.favored_team_score is not none -%}
-                {%- set show_score = bowl.favored_team_score is not none and bowl.status in ['final', 'in_progress'] -%}
-                {%- set winner = bowl.get_winner() if is_final else none %}
-                <td class="game-info-cell" title="{{ bowl.name }}">
-                    <div class="team-line{% if is_final %} {{ 'team-winner' if winner == 'favored' else 'team-push' if winner == 'push' else 'team-loser' }}{% endif %}">
-                        <span>{{ bowl.favored_team }} ({{ ('+' if bowl.spread >= 0 else '-') ~ (bowl.spread|abs|int if bowl.spread == (bowl.spread|int) else bowl.spread|abs) }})</span>
-                        {%- if show_score %}<span>{{ bowl.favored_team_score }}</span>{% endif %}
+            {%- set has_score = bowl.favored_team_score is not none and bowl.status in ['final', 'in_progress'] -%}
+            {%- set winner = bowl.get_winner() if bowl.status == 'final' else none -%}
+            <tr data-bowl-id="{{ bowl.id }}" class="game-{{ bowl.status }}">
+                <td class="game-cell">
+                    <div class="game-top">
+                        <span class="game-name">{{ bowl.name }}</span>
+                        {% if bowl.status == 'final' %}<span class="badge badge-final">Final</span>
+                        {% elif bowl.status == 'in_progress' %}<span class="badge badge-live">Live</span>
+                        {% elif bowl.status == 'canceled' %}<span class="badge badge-final">Canceled</span>
+                        {% endif %}
                     </div>
-                    <div class="team-line{% if is_final %} {{ 'team-winner' if winner == 'opponent' else 'team-push' if winner == 'push' else 'team-loser' }}{% endif %}">
-                        <span>{{ bowl.opponent }}</span>
-                        {%- if show_score %}<span>{{ bowl.opponent_score }}</span>{% endif %}
+                    <div class="team{% if winner == 'favored' %} is-winner{% elif winner == 'opponent' %} is-loser{% elif winner == 'push' %} is-push{% endif %}">
+                        <span class="team-name">{{ bowl.favored_team }}</span><span class="team-spread">{{ ('+' if bowl.spread >= 0 else '-') ~ (bowl.spread|abs|int if bowl.spread == (bowl.spread|int) else bowl.spread|abs) }}</span>
+                        {%- if has_score %}<span class="team-pts">{{ bowl.favored_team_score }}</span>{% endif %}
                     </div>
-                    {% if bowl.status == 'in_progress' -%}
-                    <div class="game-status">In Progress</div>
-                    {% elif bowl.status == 'canceled' -%}
-                    <div class="game-status">Canceled</div>
-                    {% endif -%}
-                    {% if bowl.status not in ['final', 'canceled'] -%}
-                    <div class="game-when">
+                    <div class="team{% if winner == 'opponent' %} is-winner{% elif winner == 'favored' %} is-loser{% elif winner == 'push' %} is-push{% endif %}">
+                        <span class="team-name">{{ bowl.opponent }}</span>
+                        {%- if has_score %}<span class="team-pts">{{ bowl.opponent_score }}</span>{% endif %}
+                    </div>
+                    {%- if bowl.status not in ['final', 'canceled'] %}
+                    <div class="game-meta">
                         <span class="game-time" data-utc="{{ bowl.datetime_utc.isoformat() }}Z">{{ bowl.datetime_utc.strftime('%b %d, %I:%M %p UTC') }}</span>
-                        {%- if bowl.tv_channel %}<span class="tv">{{ bowl.tv_channel }}</span>{% endif %}
+                        {% if bowl.tv_channel %}<span class="tv">{{ bowl.tv_channel }}</span>{% endif %}
                     </div>
-                    {% endif -%}
+                    {%- endif %}
                 </td>
                 {% for participant in participants -%}
                 <td class="pick-cell {#  -#}
@@ -331,32 +82,26 @@
                     ">
                     {%- if pick -%}
                         {%- if is_round_locked or bowl.status in ['final', 'in_progress'] -%}
-                            {%- if pick.picked_team == 'favored' -%}
-                                {{ bowl.favored_team }}
-                            {%- else -%}
-                                {{ bowl.opponent }}
-                            {%- endif -%}
+                            <span class="pick-team">{{ bowl.favored_team if pick.picked_team == 'favored' else bowl.opponent }}</span>
                             {%- if bowl.status == 'final' -%}
-                                <br><span class="score-display" data-game-score="{{ scores[participant.id].get(bowl.id, 0) }}">
+                                <span class="score-display" data-game-score="{{ scores[participant.id].get(bowl.id, 0) }}">
                                     {%- if scores[participant.id].get(bowl.id, 0) > 0 %}+{%- endif -%}{{ scores[participant.id].get(bowl.id, 0) -}}
                                 </span>
                             {%- endif -%}
                         {%- else -%}
-                            <small><em>Hidden</em></small>
+                            <span class="pick-hidden">Hidden</span>
                         {%- endif -%}
                     {%- else -%}
-                        -
+                        <span class="pick-none">&ndash;</span>
                     {%- endif -%}
                 </td>
                 {% endfor -%}
             </tr>
             {% endfor %}
             <tr class="total-row">
-                <td><strong>TOTAL</strong></td>
+                <td class="game-cell">Total</td>
                 {% for participant in participants %}
-                <td class="pick-cell">
-                    <strong>{{ scores[participant.id]['total'] }}</strong>
-                </td>
+                <td class="pick-cell{% if scores[participant.id]['total'] == ns.max %} is-leader{% endif %}">{{ scores[participant.id]['total'] }}</td>
                 {% endfor %}
             </tr>
         </tbody>
