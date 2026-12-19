@@ -4,6 +4,9 @@
 
 {# Styles for this page are in static/theme.css #}
 
+{# On small screens the whole page scrolls instead of the table's box #}
+{% block body_class %}page-scroll{% endblock %}
+
 {% block content %}
 {%- set ns = namespace(max=-9999) -%}
 {%- for p in participants -%}
@@ -17,6 +20,7 @@
     </div>
 </div>
 
+<div class="pinned-head" id="pinned-head" aria-hidden="true"></div>
 <div class="scoreboard-table">
     <table id="scoreboard" style="--cols: {{ participants|length }}">
         <thead>
@@ -163,6 +167,24 @@ function toggleRunningTotal() {
     applyRunningTotal();
 }
 
+// Small screens show the name row as a copy above the table's box, pinned to
+// the top of the screen (see theme.css). Rebuilt whenever the table changes.
+function buildPinnedHead() {
+    const pinned = document.getElementById('pinned-head');
+    const table = document.getElementById('scoreboard');
+    const copy = document.createElement('table');
+    copy.style.cssText = table.style.cssText;   // carries --cols
+    copy.appendChild(table.tHead.cloneNode(true));
+    // Give the copy exactly as much sideways travel as the box has.
+    const box = document.querySelector('.scoreboard-table');
+    const track = document.createElement('div');
+    track.style.width = box.scrollWidth + 'px';
+    copy.style.width = table.offsetWidth + 'px';
+    track.appendChild(copy);
+    pinned.replaceChildren(track);
+    pinned.scrollLeft = box.scrollLeft;
+}
+
 // Auto-refresh: fetch this page again in the background and swap in the new
 // table contents only when they differ. The page is never reloaded and the
 // scrolling container element is kept, so the reader's scroll position, the
@@ -204,7 +226,13 @@ async function refreshScoreboard() {
         // Remember the first game row in view and where it sits on screen.
         // Rows above it can change height (a game going final drops its
         // kickoff line), which would otherwise shift what the reader sees.
-        const viewTop = container.getBoundingClientRect().top + table.tHead.offsetHeight;
+        // On small screens the page scrolls up and down rather than the box,
+        // and the name row is the pinned copy (theme.css).
+        const pinned = document.getElementById('pinned-head');
+        const pageScrolls = pinned.offsetHeight > 0;
+        const viewTop = pageScrolls
+            ? pinned.getBoundingClientRect().bottom
+            : container.getBoundingClientRect().top + table.tHead.offsetHeight;
         let anchorId = null;
         let anchorTop = 0;
         for (const row of table.querySelectorAll('tr[data-bowl-id]')) {
@@ -220,13 +248,19 @@ async function refreshScoreboard() {
         lastTableHtml = freshHtml;
         localizeGameTimes();
         applyRunningTotal();
+        buildPinnedHead();
 
         container.scrollTop = top;
         container.scrollLeft = left;
         window.scrollTo(pageX, pageY);
         const anchor = anchorId && table.querySelector('tr[data-bowl-id="' + anchorId + '"]');
         if (anchor) {
-            container.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+            const shift = anchor.getBoundingClientRect().top - anchorTop;
+            if (pageScrolls) {
+                window.scrollBy(0, shift);
+            } else {
+                container.scrollTop += shift;
+            }
         }
     } catch (e) {
         // Network hiccup: keep showing what we have and try again next time.
@@ -240,6 +274,12 @@ document.addEventListener('DOMContentLoaded', function() {
     localizeGameTimes();
     showRunningTotal = document.getElementById('toggle-running-total').checked;
     applyRunningTotal();
+    buildPinnedHead();
+    const box = document.querySelector('.scoreboard-table');
+    box.addEventListener('scroll', function () {
+        document.getElementById('pinned-head').scrollLeft = box.scrollLeft;
+    }, {passive: true});
+    window.addEventListener('resize', buildPinnedHead);
     setInterval(refreshScoreboard, REFRESH_MS);
     // Catch up right away when the tab comes back into view.
     document.addEventListener('visibilitychange', refreshScoreboard);

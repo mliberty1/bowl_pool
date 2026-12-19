@@ -340,7 +340,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
     <nav>
         {%- set nav_links = [('scoreboard', 'Scoreboard')] -%}
         {%- if current_user -%}

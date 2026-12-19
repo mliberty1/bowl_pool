@@ -83,7 +83,12 @@ pre, code { font-family: var(--font-num); }
    game column and the totals pinned. */
 .scoreboard-table { overflow: auto; max-height: calc(100vh - 170px); max-height: calc(100dvh - 170px); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 .scoreboard-table table { border-collapse: separate; border-spacing: 0; background: transparent; table-layout: fixed; --game-w: 264px; --col-w: 82px; min-width: calc(var(--game-w) + var(--cols, 12) * var(--col-w)); }
-.scoreboard-table .game-col { width: var(--game-w); }
+.scoreboard-table .game-col, td.game-cell { width: var(--game-w); }
+/* Copy of the name row used on small screens; see the small-screen rules */
+.pinned-head { display: none; }
+.pinned-head table { border-collapse: separate; border-spacing: 0; background: transparent; table-layout: fixed; --game-w: 264px; --col-w: 82px; min-width: calc(var(--game-w) + var(--cols, 12) * var(--col-w)); }
+.pinned-head th { border: 0; border-right: 1px solid var(--border-soft); border-bottom: 1px solid var(--border); background: var(--th-bg); color: var(--th-text); text-align: center; padding: 5px 3px; vertical-align: bottom; }
+.pinned-head th.game-col { position: sticky; left: 0; z-index: 2; width: var(--game-w); text-align: left; padding-left: 12px; border-right-color: var(--border); }
 .scoreboard-table tr:nth-child(even) { background: transparent; }
 .scoreboard-table th, .scoreboard-table td { border: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border-soft); }
 .scoreboard-table thead th { position: sticky; top: 0; z-index: 10; background: var(--th-bg); color: var(--th-text); text-align: center; padding: 9px 4px; vertical-align: bottom; }
@@ -155,7 +160,7 @@ td.game-cell { position: sticky; left: 0; z-index: 5; background: var(--surface)
   nav .nav-content { min-height: 44px; }
   .page-head { margin: 0; }
   .scoreboard-table { max-height: calc(100vh - 54px); max-height: calc(100dvh - 54px); }
-  .scoreboard-table table { --game-w: 168px; --col-w: 74px; }
+  .scoreboard-table table, .pinned-head table { --game-w: 168px; --col-w: 74px; }
   .scoreboard-table thead th { padding: 5px 3px; }
   .p-name { font-size: .76rem; }
   .p-total { font-size: 1.05rem; }
@@ -168,6 +173,17 @@ td.game-cell { position: sticky; left: 0; z-index: 5; background: var(--surface)
   .pick-cell { font-size: .76rem; padding: 5px 3px; }
   .total-row td { position: static; }
   .total-row td.game-cell { position: sticky; bottom: auto; }
+
+  /* Scoreboard: the page scrolls up and down and the table's box only
+     scrolls sideways. Mobile Safari tucks its own bars away only when the
+     page itself scrolls. A header pinned inside a sideways-scrolling box
+     cannot follow the page, so the name row is shown by a copy placed above
+     the box (built in scoreboard.html), pinned to the top of the screen and
+     kept in step with the box's sideways position. */
+  .page-scroll .container { overflow-x: visible; }
+  .page-scroll .scoreboard-table { max-height: none; overflow-y: hidden; border-radius: 0; border-top: 0; }
+  .page-scroll .scoreboard-table thead { display: none; }
+  .page-scroll .pinned-head { display: block; position: sticky; top: 0; z-index: 30; overflow: hidden; border: 1px solid var(--border); border-bottom: 0; background: var(--th-bg); }
 }
 
 /* ---- Printing: light colours, the whole table, nothing pinned ---- */
