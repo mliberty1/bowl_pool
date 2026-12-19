@@ -15,6 +15,10 @@ import shutil
 from email_validator import validate_email, EmailNotValidError
 from apscheduler.schedulers.background import BackgroundScheduler
 from score_updater import ScoreUpdater
+try:
+    from score_listener import FastcastListener
+except ImportError:  # websockets not installed: fall back to polling only
+    FastcastListener = None
 from bowl_import import import_bowls
 import logging
 import atexit
@@ -34,7 +38,16 @@ csrf = CSRFProtect(app)
 # Initialize score updater
 score_updater = ScoreUpdater(app)
 
-# Initialize background scheduler for automatic score updates
+# Live scores: ESPN pushes score changes over a WebSocket and the listener
+# applies them as they arrive. See score_listener.py.
+if FastcastListener is not None:
+    score_listener = FastcastListener(score_updater.apply_games)
+    score_listener.start()
+else:
+    logger.warning("websockets is not installed; scores update by polling only")
+
+# Safety net for the live feed (which is undocumented and could stop working):
+# poll ESPN's scoreboard API every 5 minutes as well.
 scheduler = BackgroundScheduler()
 scheduler.add_job(
     func=score_updater.update_scores,

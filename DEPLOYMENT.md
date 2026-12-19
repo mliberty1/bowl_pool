@@ -27,8 +27,10 @@ PyPI is unreachable, or `init_db.py` fails, the script logs a warning to
 `/var/bowl/log/deploy.log` and still starts gunicorn on whatever code is on
 disk.
 
-One gunicorn worker on purpose: `app.py` starts an APScheduler job in-process
-that pulls scores every five minutes, and each worker would run its own copy.
+One gunicorn worker on purpose: `app.py` starts the score updaters in-process
+(a WebSocket listener for live scores, see `score_listener.py`, and an
+APScheduler job that polls every five minutes as a safety net), and each
+worker would run its own copy.
 
 ## Layout on edge
 

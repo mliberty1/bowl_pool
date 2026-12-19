@@ -3,6 +3,7 @@ Service to automatically fetch and update bowl game scores from ESPN API.
 """
 
 import requests
+import threading
 from datetime import datetime
 from models import db, Bowl
 import logging
@@ -17,6 +18,16 @@ class ScoreUpdater:
 
     def __init__(self, app=None):
         self.app = app
+        # update_scores (scheduler thread, admin button) and apply_games
+        # (WebSocket listener thread) must not write at the same time.
+        self._lock = threading.Lock()
+
+    def _active_bowls(self):
+        """Bowls that have kicked off and aren't finished or canceled."""
+        return Bowl.query.filter(
+            Bowl.status.in_(['not_started', 'in_progress']),
+            Bowl.datetime_utc <= datetime.utcnow()
+        ).all()
 
     def update_scores(self):
         """Fetch latest scores from ESPN and update all bowl games."""
@@ -24,20 +35,15 @@ class ScoreUpdater:
             logger.error("ScoreUpdater not initialized with Flask app")
             return
 
-        with self.app.app_context():
+        with self._lock, self.app.app_context():
             try:
-                # Get all bowls that aren't finished or canceled and have already started
-                now_utc = datetime.utcnow()
-                active_bowls = Bowl.query.filter(
-                    Bowl.status.in_(['not_started', 'in_progress']),
-                    Bowl.datetime_utc <= now_utc
-                ).all()
+                active_bowls = self._active_bowls()
 
                 if not active_bowls:
                     logger.info("No active bowl games to update")
                     return
 
-                # Fetch scores for the date range covering all active bowls
+                # Fetch the postseason scoreboard
                 espn_games = self._fetch_espn_games(active_bowls)
 
                 if not espn_games:
@@ -55,6 +61,27 @@ class ScoreUpdater:
 
             except Exception as e:
                 logger.error(f"Error updating scores: {e}")
+                db.session.rollback()
+
+    def apply_games(self, espn_games):
+        """Update bowls from games pushed by the WebSocket listener.
+
+        espn_games has the shape of the REST scoreboard's events.
+        """
+        if not self.app or not espn_games:
+            return
+
+        with self._lock, self.app.app_context():
+            try:
+                updated_count = 0
+                for bowl in self._active_bowls():
+                    if self._update_bowl_from_espn(bowl, espn_games):
+                        updated_count += 1
+                db.session.commit()
+                if updated_count:
+                    logger.info(f"Live update: {updated_count} bowl game(s)")
+            except Exception as e:
+                logger.error(f"Error applying live scores: {e}")
                 db.session.rollback()
 
     def _fetch_espn_games(self, bowls):
@@ -119,7 +146,7 @@ class ScoreUpdater:
             for competitor in competitors:
                 team_name = competitor.get('team', {}).get('displayName', '')
                 score = competitor.get('score')
-                if score is not None:
+                if score not in (None, ''):   # the live feed sends '' before kickoff
                     team_scores[team_name] = int(score)
 
             # Match teams to favored/opponent
