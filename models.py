@@ -25,6 +25,27 @@ class Settings(db.Model):
         return settings
 
 
+class SiteOption(db.Model):
+    """Small named site-wide values, such as the active skin."""
+    __tablename__ = 'site_option'
+
+    key = db.Column(db.String(50), primary_key=True)
+    value = db.Column(db.Text, nullable=True)
+
+    @staticmethod
+    def get(key, default=None):
+        option = db.session.get(SiteOption, key)
+        return option.value if option and option.value is not None else default
+
+    @staticmethod
+    def set(key, value):
+        option = db.session.get(SiteOption, key)
+        if option is None:
+            option = SiteOption(key=key)
+            db.session.add(option)
+        option.value = value
+
+
 class RoundStatus(db.Model):
     __tablename__ = 'round_status'
 

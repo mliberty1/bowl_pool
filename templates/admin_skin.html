@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}Admin: Site Skin - Bowl Pool{% endblock %}
+
+{% block content %}
+<h1>Admin: Site Skin</h1>
+<a href="{{ url_for('admin_index') }}">&larr; Back to Admin Dashboard</a>
+
+<div class="card">
+    <h2>Choose the look</h2>
+    <p>A skin changes colours, fonts and (optionally) page layout for everyone.
+       The standard look is always available. See CUSTOMIZING.md for how skins are made.</p>
+
+    <form method="POST" style="margin-top: 20px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+        <div class="form-group">
+            <label><input type="radio" name="mode" value="fixed" {% if not rotation %}checked{% endif %}> Use one look</label>
+            <select name="skin">
+                <option value="{{ default_name }}" {% if fixed == default_name %}selected{% endif %}>Standard</option>
+                {% for s in available %}
+                <option value="{{ s.name }}" {% if fixed == s.name %}selected{% endif %}>{{ s.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label><input type="radio" name="mode" value="rotate" {% if rotation %}checked{% endif %}> Rotate daily through</label>
+            <label><input type="checkbox" name="rotation" value="{{ default_name }}" {% if default_name in rotation %}checked{% endif %}> Standard</label>
+            {% for s in available %}
+            <label><input type="checkbox" name="rotation" value="{{ s.name }}" {% if s.name in rotation %}checked{% endif %}> {{ s.title }}</label>
+            {% endfor %}
+            <small style="color: var(--muted);">The look changes at midnight US Eastern time.</small>
+        </div>
+
+        <button type="submit" class="btn btn-success">Save</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Next seven days</h2>
+    <table>
+        <thead><tr><th>Day</th><th>Look</th></tr></thead>
+        <tbody>
+            {% for day, title in schedule %}
+            <tr><td>{{ day.strftime('%a %b %d') }}</td><td>{{ title }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h2>Preview a skin</h2>
+    <p>A preview is only visible to you and lasts until you stop it.</p>
+    <ul>
+        {% for s in available %}
+        <li><a href="{{ url_for('scoreboard', skin=s.name) }}">{{ s.title }}</a></li>
+        {% else %}
+        <li>No skins are installed.</li>
+        {% endfor %}
+        <li><a href="{{ url_for('scoreboard', skin=default_name) }}">Standard (stop previewing)</a></li>
+    </ul>
+</div>
+{% endblock %}

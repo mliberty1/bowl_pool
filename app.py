@@ -1,6 +1,8 @@
-from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify, send_file, Response
+from flask import Flask, request, redirect, url_for, session, flash, jsonify, send_file, Response, g
+from flask import render_template as flask_render_template
 from flask_wtf.csrf import CSRFProtect
-from models import db, Bowl, Participant, Pick, Settings, RoundStatus
+from models import db, Bowl, Participant, Pick, Settings, RoundStatus, SiteOption
+import skins
 from config import Config
 from functools import wraps
 from datetime import datetime, timezone, timedelta
@@ -96,6 +98,42 @@ def sanitize_name(name):
     # Remove newlines, carriage returns, and other control characters
     name = re.sub(r'[\r\n\t\x00-\x1f\x7f-\x9f]', '', str(name))
     return name.strip()
+
+
+# Skins (see skins.py and CUSTOMIZING.md)
+@app.before_request
+def remember_skin_preview():
+    """?skin=<name> previews a skin for this visitor only; ?skin=default stops."""
+    name = request.args.get('skin')
+    if name is not None:
+        if skins.is_skin(name):
+            session['skin_preview'] = name
+        else:
+            session.pop('skin_preview', None)
+
+
+def current_skin():
+    """The skin for this request: the visitor's preview, else the skin of the day."""
+    if 'skin' not in g:
+        preview = session.get('skin_preview')
+        if skins.is_skin(preview):
+            g.skin = preview
+        else:
+            g.skin = skins.skin_for_day(SiteOption.get('skin'), SiteOption.get('skin_rotation'))
+    return g.skin
+
+
+def render_template(name, **context):
+    """Render a page, preferring the current skin's own version when it has one."""
+    skin = current_skin()
+    names = [f'skins/{skin}/{name}', name] if skin else name
+    return flask_render_template(names, **context)
+
+
+@app.context_processor
+def inject_skin():
+    skin = current_skin()
+    return dict(skin=skin, skin_is_preview=bool(skin) and session.get('skin_preview') == skin)
 
 
 @app.context_processor
@@ -869,6 +907,43 @@ def admin_test_mode():
                            t_before=t_before,
                            t_after=t_after,
                            )
+
+
+@app.route('/admin/skin', methods=['GET', 'POST'])
+@admin_required
+def admin_skin():
+    """Admin page to choose the skin everyone sees, or rotate skins daily"""
+    available = skins.available_skins()
+
+    if request.method == 'POST':
+        fixed = request.form.get('skin', skins.DEFAULT)
+        if fixed != skins.DEFAULT and not skins.is_skin(fixed):
+            flash('Unknown skin', 'error')
+            return redirect(url_for('admin_skin'))
+        rotation = []
+        if request.form.get('mode') == 'rotate':
+            rotation = skins.parse_rotation(','.join(request.form.getlist('rotation')))
+            if len(rotation) < 2:
+                flash('Pick at least two looks to rotate through', 'error')
+                return redirect(url_for('admin_skin'))
+        SiteOption.set('skin', '' if fixed == skins.DEFAULT else fixed)
+        SiteOption.set('skin_rotation', ','.join(rotation))
+        db.session.commit()
+        flash('Skin settings saved', 'success')
+        return redirect(url_for('admin_skin'))
+
+    fixed = SiteOption.get('skin') or skins.DEFAULT
+    rotation_text = SiteOption.get('skin_rotation')
+    rotation = skins.parse_rotation(rotation_text)
+    titles = {s['name']: s['title'] for s in available}
+    today = skins.pool_today()
+    schedule = []
+    for offset in range(7):
+        day = today + timedelta(days=offset)
+        name = skins.skin_for_day(fixed, rotation_text, day)
+        schedule.append((day, titles.get(name, 'Standard')))
+    return render_template('admin_skin.html', available=available, fixed=fixed,
+                           rotation=rotation, schedule=schedule, default_name=skins.DEFAULT)
 
 
 @app.route('/admin/participants', methods=['GET', 'POST'])

@@ -1,0 +1,18 @@
+/* Daylight: a light look for bright rooms */
+/* Only the screen: printing keeps the theme's own paper colours. */
+@media screen {
+  :root {
+    --bg: #f3f4f6; --surface: #ffffff; --surface-2: #f9fafb; --text: #1f2937; --muted: #6b7280;
+    --border: #d1d5db; --border-soft: #e5e7eb; --shadow: 0 1px 3px rgba(0,0,0,.08); --hairline: rgba(0,0,0,.12);
+    --brand: #4c1d95; --brand-hover: #5b21b6; --brand-edge: #7c3aed;
+    --accent: #4d7c0f; --on-accent: #ffffff; --link: #5b21b6;
+    --th-bg: #1f2937; --th-text: #f3f4f6; --leader: #a3e635; --total-bg: #e5e7eb;
+    --win-bg: #dcfce7; --win-text: #166534; --loss-bg: #fee2e2; --loss-text: #991b1b;
+    --push-bg: #fef9c3; --push-text: #854d0e; --rare-bg: #fef9c3; --rare-text: #854d0e;
+    --unique-bg: #fce7f3; --unique-text: #9d174d; --info-bg: #e0f2fe; --info-text: #075985;
+    --danger: #dc2626;
+    color-scheme: light;
+  }
+  /* The leader's total sits on a light row at the bottom of the table */
+  .total-row td.is-leader { color: var(--win-text); }
+}

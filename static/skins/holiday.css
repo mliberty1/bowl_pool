@@ -1,0 +1,12 @@
+/* Holiday: evergreen with a deep red bar and gold highlights */
+/* Only the screen: printing keeps the theme's own paper colours. */
+@media screen {
+  :root {
+    --bg: #08130f; --surface: #0f211a; --surface-2: #0c1b15; --muted: #8fa89c;
+    --border: #1f3d31; --border-soft: #173026;
+    --brand: #6f1414; --brand-hover: #8a1c1c; --brand-edge: #f3b0b0;
+    --accent: #facc15; --on-accent: #1c1500; --link: #f3b0b0; --leader: #facc15;
+    --th-bg: #0a1712; --total-bg: #0a1712;
+  }
+  th.is-leader .p-total { text-shadow: 0 0 14px rgba(250,204,21,.55); }
+}

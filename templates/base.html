@@ -339,6 +339,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    {#- A skin overrides parts of the theme; see CUSTOMIZING.md #}
+    {% if skin %}<link rel="stylesheet" href="{{ url_for('static', filename='skins/' ~ skin ~ '.css') }}">{% endif %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
     <nav>
@@ -378,6 +380,13 @@
             {% if current_user and current_user.is_admin %}
             - <a href="{{ url_for('admin_test_mode') }}" style="color: white; text-decoration: underline;">Manage</a>
             {% endif %}
+        </div>
+        {% endif %}
+
+        {% if skin_is_preview %}
+        <div class="skin-preview no-print">
+            Previewing the <strong>{{ skin }}</strong> skin, only you see it.
+            <a href="?skin=default">Stop previewing</a>
         </div>
         {% endif %}
 

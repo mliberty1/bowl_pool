@@ -17,7 +17,7 @@
   --rare-bg: rgba(234,179,8,.10); --rare-text: #fde68a;
   --unique-bg: rgba(244,114,182,.12); --unique-text: #f9a8d4;
   --info-bg: rgba(56,189,248,.13); --info-text: #7dd3fc;
-  --live: #ef4444; --total-bg: #0d1422; --danger: #f87171;
+  --live: #ef4444; --total-bg: #0d1422; --danger: #f87171; --hairline: rgba(255,255,255,.1);
   color-scheme: dark;
 }
 
@@ -61,6 +61,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-edge); }
 .flash.success { background: var(--win-bg); color: var(--win-text); border-color: transparent; }
 .flash.error { background: var(--loss-bg); color: var(--loss-text); border-color: transparent; }
 .flash.info { background: var(--info-bg); color: var(--info-text); border-color: transparent; }
+
+/* Shown while a visitor previews a skin (see CUSTOMIZING.md) */
+.skin-preview { margin-bottom: 8px; padding: 6px 12px; border-radius: var(--radius-sm); background: var(--info-bg); color: var(--info-text); font-size: .85rem; }
 
 /* Callout boxes on the profile and admin pages */
 .note { border-radius: var(--radius-sm); }
@@ -117,7 +120,7 @@ td.game-cell { position: sticky; left: 0; z-index: 5; background: var(--surface)
 /* Under the pick: this game's points (small, left, in the win/loss colour)
    and the running total (larger, right, in the plain text colour) */
 .score-display { display: block; font-family: var(--font-num); font-weight: 700; font-size: .8rem; font-variant-numeric: tabular-nums; }
-.pick-points { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; margin-top: 4px; padding: 3px 3px 0; border-top: 1px solid rgba(255,255,255,.1); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.pick-points { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; margin-top: 4px; padding: 3px 3px 0; border-top: 1px solid var(--hairline); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .game-pts { font-size: .72rem; font-weight: 500; }
 .run-total { font-size: 1rem; font-weight: 700; line-height: 1; color: var(--text); }
 .pick-hidden, .pick-none { color: var(--muted); font-style: italic; font-size: .78rem; }
@@ -200,7 +203,7 @@ td.game-cell { position: sticky; left: 0; z-index: 5; background: var(--surface)
     --th-bg: #eee; --th-text: #111; --leader: #111; --total-bg: #eee; --link: #111;
     --win-bg: #d4edda; --win-text: #155724; --loss-bg: #f8d7da; --loss-text: #721c24;
     --push-bg: #fff3cd; --push-text: #856404; --rare-bg: transparent; --rare-text: inherit;
-    --unique-bg: transparent; --unique-text: inherit;
+    --unique-bg: transparent; --unique-text: inherit; --hairline: rgba(0,0,0,.15);
     color-scheme: light;
   }
   .page-head { display: none; }
