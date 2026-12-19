@@ -114,7 +114,12 @@ td.game-cell { position: sticky; left: 0; z-index: 5; background: var(--surface)
 .tv { font-weight: 700; }
 .pick-cell { text-align: center; font-size: .8rem; padding: 6px 5px; line-height: 1.25; }
 .pick-team { display: block; }
+/* Under the pick: this game's points (small, left, in the win/loss colour)
+   and the running total (larger, right, in the plain text colour) */
 .score-display { display: block; font-family: var(--font-num); font-weight: 700; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.pick-points { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; margin-top: 4px; padding: 3px 3px 0; border-top: 1px solid rgba(255,255,255,.1); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.game-pts { font-size: .72rem; font-weight: 500; }
+.run-total { font-size: 1rem; font-weight: 700; line-height: 1; color: var(--text); }
 .pick-hidden, .pick-none { color: var(--muted); font-style: italic; font-size: .78rem; }
 .pick-winner { background: var(--win-bg); color: var(--win-text); font-weight: 600; }
 .pick-loser { background: var(--loss-bg); color: var(--loss-text); }
@@ -203,7 +208,9 @@ td.game-cell { position: sticky; left: 0; z-index: 5; background: var(--surface)
   .scoreboard-table table { --game-w: 150px; min-width: 0; width: 100%; }
   .scoreboard-table thead th, td.game-cell, .total-row td { position: static; }
   .scoreboard-table th, .scoreboard-table td, td.game-cell { padding: 2px 4px; font-size: 8pt; }
-  .p-name, .p-total, .pick-cell, .score-display, .game-meta, .team-spread { font-size: 8pt; }
+  .p-name, .p-total, .pick-cell, .score-display, .game-meta, .team-spread, .game-pts { font-size: 8pt; }
+  .run-total { font-size: 9pt; }
+  .pick-points { border-top-color: rgba(0,0,0,.15); }
   .game-name, .badge { font-size: 6pt; }
   th.is-leader .p-total { text-shadow: none; }
   .scoreboard-table tr { break-inside: avoid; }

@@ -9,13 +9,14 @@
 
 {% block content %}
 {%- set ns = namespace(max=-9999) -%}
+{#- Each participant's total so far, built up game by game down the table -#}
+{%- set running = {} -%}
 {%- for p in participants -%}
   {%- if scores[p.id]['total'] > ns.max %}{% set ns.max = scores[p.id]['total'] %}{% endif -%}
 {%- endfor -%}
 <div class="page-head">
     <h1 class="page-title">Scoreboard</h1>
     <div class="controls no-print" id="page-options">
-        <label><input type="checkbox" id="toggle-running-total" onchange="toggleRunningTotal()"> <span>Show Running Total</span></label>
         <button type="button" onclick="window.print()">Print</button>
     </div>
 </div>
@@ -88,9 +89,13 @@
                         {%- if is_round_locked or bowl.status in ['final', 'in_progress'] -%}
                             <span class="pick-team">{{ bowl.favored_team if pick.picked_team == 'favored' else bowl.opponent }}</span>
                             {%- if bowl.status == 'final' -%}
-                                <span class="score-display" data-game-score="{{ scores[participant.id].get(bowl.id, 0) }}">
-                                    {%- if scores[participant.id].get(bowl.id, 0) > 0 %}+{%- endif -%}{{ scores[participant.id].get(bowl.id, 0) -}}
-                                </span>
+                                {#- This game's points on the left, the running total on the right -#}
+                                {%- set game_pts = scores[participant.id].get(bowl.id, 0) -%}
+                                {%- set _ = running.update({participant.id: running.get(participant.id, 0) + game_pts}) -%}
+                                <span class="pick-points">
+                                    {#- -#}<span class="game-pts" title="This game">{% if game_pts > 0 %}+{% endif %}{{ game_pts }}</span>
+                                    {#- -#}<span class="run-total" title="Running total">{{ running[participant.id] }}</span>
+                                {#- -#}</span>
                             {%- endif -%}
                         {%- else -%}
                             <span class="pick-hidden">Hidden</span>
@@ -134,37 +139,6 @@ function localizeGameTimes() {
             timeElement.textContent = date.toLocaleString('en-US', options);
         }
     });
-}
-
-let showRunningTotal = false;
-
-// Show each final game's points, or the cumulative total down the column.
-function applyRunningTotal() {
-    const table = document.getElementById('scoreboard');
-    const rows = table.querySelectorAll('tbody tr:not(.total-row)');
-    const currentTotals = [];
-
-    rows.forEach(row => {
-        const cells = row.querySelectorAll('.pick-cell');
-        cells.forEach((cell, index) => {
-            const scoreDisplay = cell.querySelector('.score-display');
-            if (scoreDisplay) {
-                const gameScore = parseInt(scoreDisplay.getAttribute('data-game-score')) || 0;
-                currentTotals[index] = (currentTotals[index] || 0) + gameScore;
-
-                if (showRunningTotal) {
-                    scoreDisplay.textContent = (currentTotals[index] >= 0 ? '+' : '') + currentTotals[index];
-                } else {
-                    scoreDisplay.textContent = (gameScore >= 0 ? '+' : '') + gameScore;
-                }
-            }
-        });
-    });
-}
-
-function toggleRunningTotal() {
-    showRunningTotal = document.getElementById('toggle-running-total').checked;
-    applyRunningTotal();
 }
 
 // Small screens show the name row as a copy above the table's box, pinned to
@@ -247,7 +221,6 @@ async function refreshScoreboard() {
         table.innerHTML = freshHtml;
         lastTableHtml = freshHtml;
         localizeGameTimes();
-        applyRunningTotal();
         buildPinnedHead();
 
         container.scrollTop = top;
@@ -272,8 +245,6 @@ async function refreshScoreboard() {
 document.addEventListener('DOMContentLoaded', function() {
     lastTableHtml = document.getElementById('scoreboard').innerHTML;
     localizeGameTimes();
-    showRunningTotal = document.getElementById('toggle-running-total').checked;
-    applyRunningTotal();
     buildPinnedHead();
     const box = document.querySelector('.scoreboard-table');
     box.addEventListener('scroll', function () {
