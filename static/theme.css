@@ -132,6 +132,11 @@ td.game-cell { position: sticky; left: 0; z-index: 5; background: var(--surface)
 .pick-winner { background: var(--win-bg); color: var(--win-text); font-weight: 600; }
 .pick-loser { background: var(--loss-bg); color: var(--loss-text); }
 .pick-push { background: var(--push-bg); color: var(--push-text); }
+/* A game in progress: how each pick stands right now with the spread applied.
+   Fainter than the colours of a finished game, which are settled. */
+.pick-ahead { background: color-mix(in srgb, var(--win-bg) 45%, transparent); color: color-mix(in srgb, var(--win-text) 70%, var(--text)); }
+.pick-behind { background: color-mix(in srgb, var(--loss-bg) 45%, transparent); color: color-mix(in srgb, var(--loss-text) 70%, var(--text)); }
+.team.is-leading .team-name { color: color-mix(in srgb, var(--win-text) 80%, var(--text)); }
 .pick-rare { background: var(--rare-bg); color: var(--rare-text); }
 .pick-unique { background: var(--unique-bg); color: var(--unique-text); font-weight: 600; }
 .game-in_progress td.game-cell { box-shadow: inset 3px 0 0 var(--live); }

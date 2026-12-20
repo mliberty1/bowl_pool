@@ -38,6 +38,12 @@
             {%- set winner = bowl.get_winner() if bowl.status == 'final' else none -%}
             {#- Clock, down and who has the ball, while the game is being played -#}
             {%- set now = live.get(bowl.id) if bowl.status == 'in_progress' else none -%}
+            {#- Who is ahead right now once the spread is applied (none when level) -#}
+            {%- set leading = none -%}
+            {%- if bowl.status == 'in_progress' and has_score and bowl.opponent_score is not none and not bowl.is_ignored -%}
+              {%- set margin = bowl.favored_team_score + bowl.spread - bowl.opponent_score -%}
+              {%- set leading = 'favored' if margin > 0 else ('opponent' if margin < 0 else none) -%}
+            {%- endif -%}
             <tr data-bowl-id="{{ bowl.id }}" class="game-{{ bowl.status }}">
                 <td class="game-cell">
                     <div class="game-top">
@@ -47,11 +53,11 @@
                         {% elif bowl.status == 'canceled' %}<span class="badge badge-final">Canceled</span>
                         {% endif %}
                     </div>
-                    <div class="team{% if winner == 'favored' %} is-winner{% elif winner == 'opponent' %} is-loser{% elif winner == 'push' %} is-push{% endif %}">
+                    <div class="team{% if winner == 'favored' %} is-winner{% elif winner == 'opponent' %} is-loser{% elif winner == 'push' %} is-push{% endif %}{% if leading == 'favored' %} is-leading{% endif %}">
                         <span class="team-name">{{ bowl.favored_team }}</span>{% if now and now.possession == 'favored' %}<span class="has-ball" title="Has the ball">&#127944;</span>{% endif %}<span class="team-spread">{{ ('+' if bowl.spread >= 0 else '-') ~ (bowl.spread|abs|int if bowl.spread == (bowl.spread|int) else bowl.spread|abs) }}</span>
                         {%- if has_score %}<span class="team-pts">{{ bowl.favored_team_score }}</span>{% endif %}
                     </div>
-                    <div class="team{% if winner == 'opponent' %} is-winner{% elif winner == 'favored' %} is-loser{% elif winner == 'push' %} is-push{% endif %}">
+                    <div class="team{% if winner == 'opponent' %} is-winner{% elif winner == 'favored' %} is-loser{% elif winner == 'push' %} is-push{% endif %}{% if leading == 'opponent' %} is-leading{% endif %}">
                         <span class="team-name">{{ bowl.opponent }}</span>{% if now and now.possession == 'opponent' %}<span class="has-ball" title="Has the ball">&#127944;</span>{% endif %}
                         {%- if has_score %}<span class="team-pts">{{ bowl.opponent_score }}</span>{% endif %}
                     </div>
@@ -81,6 +87,8 @@
                         {%- else -%}
                             pick-push
                         {%- endif -%}
+                    {%- elif leading and pick -%}
+                        {{- 'pick-ahead' if pick.picked_team == leading else 'pick-behind' -}}
                     {%- elif not is_round_locked -%}
                         pick-pending
                     {%- elif is_round_locked and bowl.status == 'not_started' and pick -%}
