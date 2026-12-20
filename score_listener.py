@@ -204,6 +204,9 @@ class FastcastListener:
                 # what the scoreboard shows for a game in progress
                 competition["status"].get("displayClock"), competition["status"].get("period"),
                 situation.get("downDistanceText"), situation.get("possession"),
+                # what the field view shows on top of that
+                situation.get("yardLine"), (situation.get("lastPlay") or {}).get("id"),
+                situation.get("homeTimeouts"), situation.get("awayTimeouts"),
             )
             if self.signatures.get(uid) != signature:
                 self.signatures[uid] = signature
@@ -219,7 +222,9 @@ class FastcastListener:
             "competitions": [{
                 "competitors": [
                     {"id": c.get("id"),
-                     "team": {"displayName": c["displayName"], "location": c.get("location")},
+                     "homeAway": c.get("homeAway"),
+                     "team": {"displayName": c["displayName"], "location": c.get("location"),
+                              "abbreviation": c.get("abbreviation"), "color": c.get("color")},
                      "score": c.get("score")}
                     for c in event["competitors"]
                 ],

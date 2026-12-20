@@ -1274,6 +1274,25 @@ def admin_backup_download():
 GIT_SHA = os.environ.get('GIT_SHA', 'unknown')
 
 
+@app.route('/live/<int:bowl_id>.json')
+def live_game(bowl_id):
+    """What is happening right now in one game, for the scoreboard's field view."""
+    bowl = Bowl.query.get_or_404(bowl_id)
+    details = score_updater.live.get(bowl.id) if bowl.status == 'in_progress' else None
+    response = jsonify({
+        'name': bowl.name,
+        'status': bowl.status,
+        'favored': {'name': bowl.favored_team, 'score': bowl.favored_team_score},
+        'opponent': {'name': bowl.opponent, 'score': bowl.opponent_score},
+        'clock': details['clock'] if details else '',
+        'down': details['down'] if details else '',
+        'red_zone': bool(details and details['red_zone']),
+        'field': details.get('field') if details else None,
+    })
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
 @app.route('/healthz')
 def healthz():
     """Liveness check that also reports the running commit."""

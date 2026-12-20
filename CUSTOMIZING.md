@@ -129,6 +129,7 @@ All of these are defined at the top of `static/theme.css`.
 | `--unique-bg`, `--unique-text` | a pick only one person made |
 | `--info-bg`, `--info-text` | information boxes |
 | `--live`, `--danger` | the Live badge; delete and clear buttons |
+| `--field-grass`, `--field-stripe`, `--field-scrimmage`, `--field-first` | the pop-up field view of a live game: grass, darker stripes, the ball's line, the first-down line (set these on `.field-dialog`) |
 
 A light skin should also set `color-scheme: light;` so form controls match.
 

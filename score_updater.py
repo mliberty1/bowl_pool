@@ -2,6 +2,7 @@
 Service to automatically fetch and update bowl game scores from ESPN API.
 """
 
+import re
 import requests
 import threading
 from datetime import datetime
@@ -23,7 +24,8 @@ class ScoreUpdater:
         self._lock = threading.Lock()
         # What is happening right now in each game in progress, by bowl id:
         # {'clock': 'Q3 8:42', 'down': '2nd & 7 at TENN 34',
-        #  'possession': 'favored' | 'opponent' | None, 'red_zone': bool}.
+        #  'possession': 'favored' | 'opponent' | None, 'red_zone': bool,
+        #  'field': what the pop-up field view draws, see _field_view}.
         # Kept in memory only: it is refilled from ESPN within seconds of a
         # restart and is worthless once the game ends.
         self.live = {}
@@ -238,7 +240,105 @@ class ScoreUpdater:
             'down': down,
             'possession': possession,
             'red_zone': bool(down and situation.get('isRedZone')),
+            'field': self._field_view(bowl, competition, bool(down)),
         }
+
+    def _field_view(self, bowl, competition, has_down):
+        """What the pop-up field view needs, or None when ESPN doesn't say
+        which team is home and which is away.
+
+        Positions are yards from the away team's goal line, 0 to 100: the
+        field is drawn with the away team's end zone on the left. 'ball' and
+        'first_down' are None between drives, and 'first_down' is also None
+        when it is goal to go.
+        """
+        situation = competition.get('situation') or {}
+        sides = {}
+        for competitor in competition.get('competitors', []):
+            team = competitor.get('team') or {}
+            side = competitor.get('homeAway')
+            if side not in ('home', 'away'):
+                return None
+            name = team.get('displayName', '')
+            if self._teams_match(name, bowl.favored_team):
+                ours, score = bowl.favored_team, bowl.favored_team_score
+            elif self._teams_match(name, bowl.opponent):
+                ours, score = bowl.opponent, bowl.opponent_score
+            else:
+                ours, score = name, None
+            color = str(team.get('color') or '')
+            sides[side] = {
+                'id': str(competitor.get('id') or team.get('id') or ''),
+                'name': ours,
+                'abbr': str(team.get('abbreviation') or '')[:6],
+                'color': '#' + color if re.fullmatch(r'[0-9a-fA-F]{6}', color) else None,
+                'score': score,
+                'timeouts': self._whole(situation.get(side + 'Timeouts'), 0, 3),
+                'has_ball': False,
+            }
+        if len(sides) != 2:
+            return None
+
+        ball = first_down = None
+        offense = None
+        if has_down:
+            team_id = str(situation.get('possession') or '')
+            offense = next((s for s in ('home', 'away') if team_id and sides[s]['id'] == team_id), None)
+            ball = self._ball_position(situation, sides)
+        if offense and ball is not None:
+            sides[offense]['has_ball'] = True
+            distance = self._whole(situation.get('distance'), 1, 99)
+            if distance:
+                # The away team attacks the home goal line (100) and vice versa.
+                line = ball + distance if offense == 'away' else ball - distance
+                if 0 < line < 100:
+                    first_down = line
+        else:
+            ball = None
+
+        last_play = situation.get('lastPlay') or {}
+        drive = (last_play.get('drive') or {}).get('description') or ''
+        for side in sides.values():
+            del side['id']
+        return {
+            'away': sides['away'],
+            'home': sides['home'],
+            'ball': ball,
+            'first_down': first_down,
+            'last_play': str(last_play.get('text') or '')[:300],
+            'drive': drive[:60] if ball is not None and not drive.startswith('0 plays') else '',
+        }
+
+    @staticmethod
+    def _whole(value, low, high):
+        """value as an int when it is a whole number from low to high, else None."""
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            return None
+        return number if low <= number <= high else None
+
+    def _ball_position(self, situation, sides):
+        """Yards from the away team's goal line to the ball, or None.
+
+        'possessionText' names the side of the field ("MIA 38"), which needs
+        no convention; failing that, 'yardLine' counts from the home team's
+        goal line.
+        """
+        text = str(situation.get('possessionText') or '').strip()
+        match = re.fullmatch(r'(?:([A-Za-z&\-\.\' ]+?)\s+)?(\d{1,2})', text)
+        if match:
+            abbr, yards = match.group(1), int(match.group(2))
+            if yards == 50:
+                return 50
+            if abbr and yards < 50:
+                home, away = sides['home']['abbr'].lower(), sides['away']['abbr'].lower()
+                if abbr.lower() == away and away != home:
+                    return yards
+                if abbr.lower() == home and away != home:
+                    return 100 - yards
+        yard_line = self._whole(situation.get('yardLine'), 0, 100)
+        return None if yard_line is None else 100 - yard_line
 
     def _find_matching_game(self, bowl, espn_games):
         """Find ESPN game that matches the bowl game."""
