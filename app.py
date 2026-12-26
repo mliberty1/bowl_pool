@@ -1,6 +1,6 @@
 from flask import Flask, request, redirect, url_for, session, flash, jsonify, send_file, Response, g
 from flask import render_template as flask_render_template
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFProtect, generate_csrf
 from models import db, Bowl, Participant, Pick, Settings, RoundStatus, SiteOption
 import skins
 from config import Config
@@ -354,6 +354,19 @@ def keep_login_across_browser_restarts():
     """Upgrade logins made before sessions were permanent."""
     if 'participant_id' in session and not session.permanent:
         session.permanent = True
+
+
+@app.before_request
+def give_login_its_form_token():
+    """Put the CSRF token in a logged-in session on its first request.
+
+    Otherwise the token is first saved by the first page that shows a form,
+    and the reply to a background request already under way (the scoreboard
+    refresh, the field view) can put back the older cookie without it. The
+    form then fails with "The CSRF session token is missing."
+    """
+    if 'participant_id' in session:
+        generate_csrf()
 
 
 @app.route('/login', methods=['GET', 'POST'])
