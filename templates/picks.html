@@ -354,9 +354,12 @@ function randomizePicks() {
         if (data.success) {
             // Update UI with randomized picks
             for (const [bowlId, team] of Object.entries(data.picks)) {
-                const pickRow = document.querySelector(`.team-pick[data-bowl-id="${bowlId}"]`).closest('.pick-row');
-                pickRow.querySelectorAll('.team-pick').forEach(el => el.classList.remove('selected'));
-                document.querySelector(`.team-pick[data-bowl-id="${bowlId}"][data-team="${team}"]`).classList.add('selected');
+                const picked = document.querySelector(`.team-pick[data-bowl-id="${bowlId}"][data-team="${team}"]`);
+                if (!picked) {
+                    continue;  // a game that is not on this page
+                }
+                picked.closest('.pick-row').querySelectorAll('.team-pick').forEach(el => el.classList.remove('selected'));
+                picked.classList.add('selected');
             }
             updateSaveStatus('saved');
             updateStatus(true, {{ bowls|length }}, {{ bowls|length }});

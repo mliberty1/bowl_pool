@@ -586,10 +586,13 @@ def randomize_picks():
 
     db.session.commit()
 
-    # Return all picks for updating the UI
+    # Return the picks for the games on the picks page. Earlier games are not
+    # on that page, so the page has no row to update for them.
+    unlocked_bowl_ids = {bowl.id for bowl in unlocked_bowls}
     all_picks = {}
     for pick in Pick.query.filter_by(participant_id=participant.id).all():
-        all_picks[pick.bowl_id] = pick.picked_team
+        if pick.bowl_id in unlocked_bowl_ids:
+            all_picks[pick.bowl_id] = pick.picked_team
 
     return jsonify({'success': True, 'picks': all_picks})
 
